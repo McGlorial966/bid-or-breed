@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,11 +29,9 @@ import {
   Wallet,
   Trophy
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, type AccountType } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-
-type AccountType = 'general_user' | 'bidder' | 'breeder';
 
 const ProfilePage = () => {
   const { profile, isAuthenticated, updateAccountType, refreshProfile } = useAuth();
@@ -101,6 +98,10 @@ const ProfilePage = () => {
 
   const handlePhotoUpdate = async (url: string) => {
     await refreshProfile();
+  };
+
+  const handleAccountTypeSelect = (type: AccountType) => {
+    setSelectedAccountType(type);
   };
 
   const getAccountTypeBadge = (accountType?: string) => {
@@ -299,7 +300,7 @@ const ProfilePage = () => {
               <CardContent>
                 <AccountTypeSelector
                   selectedType={selectedAccountType}
-                  onSelectType={setSelectedAccountType}
+                  onSelectType={handleAccountTypeSelect}
                 />
                 {selectedAccountType !== profile?.account_type && (
                   <div className="mt-4 p-4 bg-blue-50 rounded-lg">
