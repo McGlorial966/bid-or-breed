@@ -1,15 +1,13 @@
 
 import React, { useState, useEffect } from 'react';
-import ResponsiveLayout from '@/components/ResponsiveLayout';
-import GlassNavbar from '@/components/GlassNavbar';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/context/AuthContext';
-import { Bell, Check, Clock, MessageCircle, Gavel, Heart, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Bell, Check, Eye, Trash2, AlertCircle, Info, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface Notification {
   id: string;
@@ -18,35 +16,36 @@ interface Notification {
   type: string;
   is_read: boolean;
   created_at: string;
-  related_id: string | null;
 }
 
 const Notifications = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const { toast } = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   useEffect(() => {
-    if (!user) return;
-    fetchNotifications();
-    
-    // Subscribe to real-time notifications
-    const channel = supabase
-      .channel('notifications-changes')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_id=eq.${user.id}`
-      }, () => {
-        fetchNotifications();
-      })
-      .subscribe();
+    if (user) {
+      fetchNotifications();
+      
+      // Subscribe to real-time notifications
+      const channel = supabase
+        .channel('notifications')
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`
+        }, () => {
+          fetchNotifications();
+        })
+        .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    }
   }, [user]);
 
   const fetchNotifications = async () => {
@@ -63,6 +62,11 @@ const Notifications = () => {
       setNotifications(data || []);
     } catch (error) {
       console.error('Error fetching notifications:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load notifications",
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
@@ -76,9 +80,11 @@ const Notifications = () => {
         .eq('id', notificationId);
 
       if (error) throw error;
-      
+
       setNotifications(prev => 
-        prev.map(n => n.id === notificationId ? { ...n, is_read: true } : n)
+        prev.map(notif => 
+          notif.id === notificationId ? { ...notif, is_read: true } : notif
+        )
       );
     } catch (error) {
       console.error('Error marking notification as read:', error);
@@ -86,18 +92,25 @@ const Notifications = () => {
   };
 
   const markAllAsRead = async () => {
+    if (!user) return;
+
     try {
       const { error } = await supabase
         .from('notifications')
         .update({ is_read: true })
-        .eq('user_id', user?.id)
+        .eq('user_id', user.id)
         .eq('is_read', false);
 
       if (error) throw error;
-      
+
       setNotifications(prev => 
-        prev.map(n => ({ ...n, is_read: true }))
+        prev.map(notif => ({ ...notif, is_read: true }))
       );
+
+      toast({
+        title: "Success",
+        description: "All notifications marked as read"
+      });
     } catch (error) {
       console.error('Error marking all as read:', error);
     }
@@ -105,114 +118,129 @@ const Notifications = () => {
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'bid':
-        return <Gavel className="w-5 h-5 text-bidbreed-purple" />;
-      case 'message':
-        return <MessageCircle className="w-5 h-5 text-blue-500" />;
-      case 'inquiry':
-        return <Heart className="w-5 h-5 text-green-500" />;
+      case 'success':
+        return <CheckCircle className="w-5 h-5 text-green-500" />;
+      case 'warning':
+        return <AlertCircle className="w-5 h-5 text-yellow-500" />;
+      case 'error':
+        return <AlertCircle className="w-5 h-5 text-red-500" />;
       default:
-        return <Bell className="w-5 h-5 text-gray-500" />;
+        return <Info className="w-5 h-5 text-blue-500" />;
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.is_read).length;
+  const filteredNotifications = notifications.filter(notif => 
+    filter === 'all' || !notif.is_read
+  );
+
+  const unreadCount = notifications.filter(notif => !notif.is_read).length;
 
   if (loading) {
     return (
-      <ResponsiveLayout>
-        <GlassNavbar onSearch={() => {}} />
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-bidbreed-purple"></div>
+      <div className="min-h-screen bg-gray-50 p-4">
+        <div className="max-w-2xl mx-auto">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+            <div className="space-y-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="bg-white p-4 rounded-lg">
+                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      </ResponsiveLayout>
+      </div>
     );
   }
 
   return (
-    <ResponsiveLayout>
-      <GlassNavbar onSearch={() => {}} />
-      
-      <div className="px-4 py-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="p-2"
-            >
-              <ArrowLeft size={20} />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-              {unreadCount > 0 && (
-                <p className="text-gray-600">{unreadCount} unread notifications</p>
-              )}
-            </div>
+    <div className="min-h-screen bg-gray-50 p-4">
+      <div className="max-w-2xl mx-auto">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Bell className="w-6 h-6" />
+            <h1 className="text-2xl font-bold">Notifications</h1>
+            {unreadCount > 0 && (
+              <Badge variant="destructive">{unreadCount}</Badge>
+            )}
           </div>
           
-          {unreadCount > 0 && (
-            <Button onClick={markAllAsRead} variant="outline" size="sm">
-              <Check className="w-4 h-4 mr-2" />
-              Mark all read
+          <div className="flex gap-2">
+            <Button
+              variant={filter === 'all' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setFilter('all')}
+            >
+              All
             </Button>
-          )}
+            <Button
+              variant={filter === 'unread' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setFilter('unread')}
+            >
+              Unread
+            </Button>
+            {unreadCount > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={markAllAsRead}
+              >
+                <Check className="w-4 h-4 mr-2" />
+                Mark all read
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Notifications List */}
-        <div className="space-y-3">
-          {notifications.length === 0 ? (
-            <Card>
-              <CardContent className="text-center py-12">
-                <Bell className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">No notifications yet</h3>
-                <p className="text-gray-500">You'll see important updates and activity here</p>
-              </CardContent>
-            </Card>
-          ) : (
-            notifications.map((notification) => (
+        {filteredNotifications.length === 0 ? (
+          <Alert>
+            <Bell className="h-4 w-4" />
+            <AlertDescription>
+              {filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <div className="space-y-4">
+            {filteredNotifications.map((notification) => (
               <Card 
                 key={notification.id}
-                className={`cursor-pointer transition-colors ${
-                  !notification.is_read ? 'bg-blue-50 border-blue-200' : 'hover:bg-gray-50'
+                className={`cursor-pointer transition-all hover:shadow-md ${
+                  !notification.is_read ? 'border-l-4 border-l-blue-500 bg-blue-50' : ''
                 }`}
                 onClick={() => !notification.is_read && markAsRead(notification.id)}
               >
                 <CardContent className="p-4">
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 mt-1">
-                      {getNotificationIcon(notification.type)}
-                    </div>
-                    
-                    <div className="flex-grow">
+                  <div className="flex items-start gap-3">
+                    {getNotificationIcon(notification.type)}
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-gray-900">
+                        <h3 className="font-semibold text-gray-900 truncate">
                           {notification.title}
                         </h3>
-                        <div className="flex items-center space-x-2">
-                          <span className="text-xs text-gray-500 flex items-center">
-                            <Clock className="w-3 h-3 mr-1" />
-                            {format(new Date(notification.created_at), 'MMM dd, HH:mm')}
-                          </span>
+                        <div className="flex items-center gap-2 ml-2">
                           {!notification.is_read && (
-                            <Badge variant="default" className="bg-blue-500">
-                              New
-                            </Badge>
+                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                           )}
+                          <span className="text-xs text-gray-500">
+                            {new Date(notification.created_at).toLocaleDateString()}
+                          </span>
                         </div>
                       </div>
-                      <p className="text-gray-600 mt-1">{notification.message}</p>
+                      <p className="text-gray-600 mt-1">
+                        {notification.message}
+                      </p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
-    </ResponsiveLayout>
+    </div>
   );
 };
 

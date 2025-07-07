@@ -11,7 +11,7 @@ type UserProfile = {
   email: string;
   full_name: string | null;
   phone: string | null;
-  avatar_url: string | null;
+  profile_image_url: string | null;
   account_type: AccountType;
   created_at: string;
   updated_at: string;
@@ -195,11 +195,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', user.id);
 
       if (error) throw error;
-
-      // Add role to user_roles table
-      await supabase
-        .from('user_roles')
-        .insert({ user_id: user.id, role: accountType });
 
       await fetchProfile(user.id);
       

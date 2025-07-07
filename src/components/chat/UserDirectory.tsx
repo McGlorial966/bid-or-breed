@@ -16,7 +16,7 @@ interface User {
   full_name: string;
   email: string;
   account_type: string;
-  avatar_url?: string;
+  profile_image_url?: string;
 }
 
 const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
@@ -49,7 +49,7 @@ const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, email, account_type, avatar_url')
+        .select('id, full_name, email, account_type, profile_image_url')
         .neq('id', user.id)
         .order('full_name');
 
@@ -71,7 +71,7 @@ const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
 
     try {
       // Check if a private room already exists between these users
-      const { data: existingRoom, error: checkError } = await supabase
+      const { data: existingRoom, error: checkError } = await (supabase as any)
         .from('chat_rooms')
         .select(`
           id,
@@ -85,7 +85,7 @@ const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
       // Find room where both users are participants
       let roomId = null;
       for (const room of existingRoom || []) {
-        const { data: participants } = await supabase
+        const { data: participants } = await (supabase as any)
           .from('chat_participants')
           .select('user_id')
           .eq('room_id', room.id)
@@ -100,12 +100,10 @@ const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
 
       // Create new room if none exists
       if (!roomId) {
-        const { data: newRoom, error: roomError } = await supabase
+        const { data: newRoom, error: roomError } = await (supabase as any)
           .from('chat_rooms')
           .insert({
-            room_type: 'private',
-            created_by: user.id,
-            is_active: true
+            room_type: 'private'
           })
           .select()
           .single();
@@ -114,11 +112,11 @@ const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
         roomId = newRoom.id;
 
         // Add both users as participants
-        const { error: participantsError } = await supabase
+        const { error: participantsError } = await (supabase as any)
           .from('chat_participants')
           .insert([
-            { room_id: roomId, user_id: user.id, role: 'member' },
-            { room_id: roomId, user_id: targetUserId, role: 'member' }
+            { room_id: roomId, user_id: user.id },
+            { room_id: roomId, user_id: targetUserId }
           ]);
 
         if (participantsError) throw participantsError;

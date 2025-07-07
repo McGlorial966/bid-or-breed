@@ -84,10 +84,7 @@ const AuctionDetails = () => {
             </TabsContent>
 
             <TabsContent value="safety">
-              <TrustSafety 
-                currentBid={auctionData.currentBid}
-                auctionId={auctionData.id}
-              />
+              <TrustSafety auctionId={auctionData.id} />
             </TabsContent>
           </Tabs>
         </div>
