@@ -51,7 +51,7 @@ const AuctionDetails = () => {
 
             <TabsContent value="pet" className="space-y-4 pb-20">
               <div className="relative">
-                <PetPortfolio />
+                <PetPortfolio petId={auctionData.id} />
                 
                 {/* Scroll Animated Contact Breeder Card */}
                 <ScrollAnimatedCard 
