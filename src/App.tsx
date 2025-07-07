@@ -20,6 +20,10 @@ import Profile from "./pages/Profile";
 import BreederDashboard from "./pages/BreederDashboard";
 import BidderDashboard from "./pages/BidderDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminLogin from "./pages/AdminLogin";
+import AdminUsers from "./pages/AdminUsers";
+import AdminProfilePage from "./pages/AdminProfilePage";
+import AdminAnalytics from "./pages/AdminAnalytics";
 import BecomeAdmin from "./pages/BecomeAdmin";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
@@ -69,6 +73,23 @@ const App = () => (
               <Route path="/dashboard/admin" element={
                 <ProtectedRoute>
                   <AdminDashboard />
+                </ProtectedRoute>
+              } />
+              {/* New Admin Routes */}
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin/users" element={
+                <ProtectedRoute>
+                  <AdminUsers />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/profile" element={
+                <ProtectedRoute>
+                  <AdminProfilePage />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/analytics" element={
+                <ProtectedRoute>
+                  <AdminAnalytics />
                 </ProtectedRoute>
               } />
               <Route path="/become-admin" element={
