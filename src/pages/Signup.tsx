@@ -14,7 +14,8 @@ import BreederVerificationForm from '@/components/verification/BreederVerificati
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
-type AccountType = 'general_user' | 'bidder' | 'breeder' | 'admin';
+// Use the AccountType from AuthContext instead of defining locally
+import type { AccountType } from '@/context/AuthContext';
 
 interface BidderVerificationData {
   businessName: string;
