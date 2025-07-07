@@ -12,12 +12,17 @@ import {
   Settings, 
   Shield,
   LogOut,
-  Bell,
   FileText,
-  Zap
+  Zap,
+  X
 } from 'lucide-react';
 
-const AdminSidebar = () => {
+interface AdminSidebarProps {
+  isMobile?: boolean;
+  onClose?: () => void;
+}
+
+const AdminSidebar = ({ isMobile = false, onClose }: AdminSidebarProps) => {
   const { profile, signOut } = useAuth();
   const location = useLocation();
 
@@ -33,21 +38,46 @@ const AdminSidebar = () => {
 
   const isActive = (href: string) => location.pathname === href;
 
+  const handleLinkClick = () => {
+    if (isMobile && onClose) {
+      onClose();
+    }
+  };
+
   return (
-    <div className="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl border-r border-slate-200">
+    <div className={`${isMobile ? 'h-full' : 'fixed inset-y-0 left-0 z-50 w-64'} bg-white shadow-xl border-r border-slate-200`}>
       <div className="flex flex-col h-full">
-        {/* Header */}
-        <div className="p-6 border-b border-slate-200">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
-              <Shield className="h-6 w-6 text-white" />
+        {/* Mobile Header with Close Button */}
+        {isMobile && (
+          <div className="flex items-center justify-between p-4 border-b border-slate-200">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-slate-800">Admin Portal</h1>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-800">Admin Portal</h1>
-              <p className="text-sm text-slate-600">Bid & Breed</p>
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+        )}
+
+        {/* Desktop Header */}
+        {!isMobile && (
+          <div className="p-6 border-b border-slate-200">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
+                <Shield className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-slate-800">Admin Portal</h1>
+                <p className="text-sm text-slate-600">Bid & Breed</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Profile Section */}
         <div className="p-6 border-b border-slate-200">
@@ -79,6 +109,7 @@ const AdminSidebar = () => {
               <Link
                 key={item.name}
                 to={item.href}
+                onClick={handleLinkClick}
                 className={`flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors ${
                   isActive(item.href)
                     ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-600'
@@ -95,7 +126,10 @@ const AdminSidebar = () => {
         {/* Footer */}
         <div className="p-4 border-t border-slate-200">
           <Button
-            onClick={signOut}
+            onClick={() => {
+              signOut();
+              if (isMobile && onClose) onClose();
+            }}
             variant="outline"
             className="w-full justify-start text-slate-700 hover:text-red-600 hover:border-red-200"
           >
