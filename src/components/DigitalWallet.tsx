@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Wallet, Plus, ArrowUpRight, ArrowDownLeft, CreditCard, History, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -46,20 +45,18 @@ const DigitalWallet = () => {
 
   const fetchWalletData = async () => {
     try {
-      const { data, error } = await supabase
-        .from('user_wallets')
-        .select('balance, currency, subscription_status, total_commission_paid')
-        .eq('user_id', user?.id)
-        .single();
-
-      if (error) {
-        console.error('Error fetching wallet:', error);
-        return;
-      }
-
-      setWallet(data);
+      // For now, we'll use mock data since user_wallets table doesn't exist yet
+      // This would normally query the user_wallets table
+      const mockWalletData = {
+        balance: 1500.50,
+        currency: 'USD',
+        subscription_status: 'active',
+        total_commission_paid: 250.00
+      };
+      
+      setWallet(mockWalletData);
     } catch (error) {
-      console.error('Error:', error);
+      console.error('Error fetching wallet:', error);
     } finally {
       setIsLoading(false);
     }
@@ -233,7 +230,13 @@ const DigitalWallet = () => {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-2 gap-3">
-        <div id="paypal-button-container-P-63Y60648WN402863GNBT4AGA" className="min-h-[44px]"></div>
+        <Button 
+          onClick={() => setIsAddFundsModalOpen(true)}
+          className="flex items-center gap-2 bg-bidbreed-purple hover:bg-bidbreed-deep-purple"
+        >
+          <Plus className="h-4 w-4" />
+          Add Funds
+        </Button>
         <Button variant="outline" className="flex items-center gap-2">
           <CreditCard className="h-4 w-4" />
           Withdraw
@@ -295,36 +298,6 @@ const DigitalWallet = () => {
         isOpen={isAddFundsModalOpen}
         onClose={() => setIsAddFundsModalOpen(false)}
         onSuccess={handleAddFundsSuccess}
-      />
-
-      {/* PayPal Script */}
-      <script 
-        src="https://www.paypal.com/sdk/js?client-id=AWP5JhbjCwgm8rVapzEnVIepctsVTk8r4xUzwfBgJBlUPpH7hdyZakb_lvv8vCkJscR-L5Q780fGCCnv&vault=true&intent=subscription" 
-        data-sdk-integration-source="button-factory"
-      />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-            if (window.paypal) {
-              window.paypal.Buttons({
-                style: {
-                  shape: 'rect',
-                  color: 'gold',
-                  layout: 'vertical',
-                  label: 'subscribe'
-                },
-                createSubscription: function(data, actions) {
-                  return actions.subscription.create({
-                    plan_id: 'P-63Y60648WN402863GNBT4AGA'
-                  });
-                },
-                onApprove: function(data, actions) {
-                  alert(data.subscriptionID);
-                }
-              }).render('#paypal-button-container-P-63Y60648WN402863GNBT4AGA');
-            }
-          `
-        }}
       />
     </div>
   );

@@ -9,7 +9,355 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      animals: {
+        Row: {
+          age_months: number | null
+          breed: string
+          breeder_id: string
+          created_at: string | null
+          description: string | null
+          gender: string | null
+          health_status: string | null
+          id: string
+          name: string
+          price: number | null
+          registration_number: string | null
+          species: string
+          status: string | null
+          updated_at: string | null
+          vaccination_status: string | null
+          views_count: number | null
+        }
+        Insert: {
+          age_months?: number | null
+          breed: string
+          breeder_id: string
+          created_at?: string | null
+          description?: string | null
+          gender?: string | null
+          health_status?: string | null
+          id?: string
+          name: string
+          price?: number | null
+          registration_number?: string | null
+          species: string
+          status?: string | null
+          updated_at?: string | null
+          vaccination_status?: string | null
+          views_count?: number | null
+        }
+        Update: {
+          age_months?: number | null
+          breed?: string
+          breeder_id?: string
+          created_at?: string | null
+          description?: string | null
+          gender?: string | null
+          health_status?: string | null
+          id?: string
+          name?: string
+          price?: number | null
+          registration_number?: string | null
+          species?: string
+          status?: string | null
+          updated_at?: string | null
+          vaccination_status?: string | null
+          views_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "animals_breeder_id_fkey"
+            columns: ["breeder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointments: {
+        Row: {
+          animal_id: string
+          breeder_id: string
+          created_at: string | null
+          duration_minutes: number | null
+          id: string
+          notes: string | null
+          scheduled_date: string
+          status: string | null
+          visitor_id: string
+        }
+        Insert: {
+          animal_id: string
+          breeder_id: string
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          scheduled_date: string
+          status?: string | null
+          visitor_id: string
+        }
+        Update: {
+          animal_id?: string
+          breeder_id?: string
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          scheduled_date?: string
+          status?: string | null
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_breeder_id_fkey"
+            columns: ["breeder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_transactions: {
+        Row: {
+          commission_amount: number
+          commission_percentage: number
+          created_at: string | null
+          id: string
+          net_amount: number
+          original_amount: number
+          processed_at: string | null
+          user_id: string
+        }
+        Insert: {
+          commission_amount: number
+          commission_percentage?: number
+          created_at?: string | null
+          id?: string
+          net_amount: number
+          original_amount: number
+          processed_at?: string | null
+          user_id: string
+        }
+        Update: {
+          commission_amount?: number
+          commission_percentage?: number
+          created_at?: string | null
+          id?: string
+          net_amount?: number
+          original_amount?: number
+          processed_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inquiries: {
+        Row: {
+          animal_id: string
+          breeder_id: string
+          buyer_id: string
+          created_at: string | null
+          id: string
+          message: string
+          responded_at: string | null
+          response: string | null
+          status: string | null
+          subject: string
+        }
+        Insert: {
+          animal_id: string
+          breeder_id: string
+          buyer_id: string
+          created_at?: string | null
+          id?: string
+          message: string
+          responded_at?: string | null
+          response?: string | null
+          status?: string | null
+          subject: string
+        }
+        Update: {
+          animal_id?: string
+          breeder_id?: string
+          buyer_id?: string
+          created_at?: string | null
+          id?: string
+          message?: string
+          responded_at?: string | null
+          response?: string | null
+          status?: string | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiries_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inquiries_breeder_id_fkey"
+            columns: ["breeder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inquiries_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          message: string
+          title: string
+          type: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message: string
+          title: string
+          type?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          title?: string
+          type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          account_type: string | null
+          address: string | null
+          bio: string | null
+          city: string | null
+          country: string | null
+          created_at: string | null
+          email: string | null
+          full_name: string | null
+          id: string
+          phone: string | null
+          profile_image_url: string | null
+          state: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          account_type?: string | null
+          address?: string | null
+          bio?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          profile_image_url?: string | null
+          state?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          account_type?: string | null
+          address?: string | null
+          bio?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          profile_image_url?: string | null
+          state?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount: number
+          created_at: string | null
+          description: string | null
+          id: string
+          status: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          status?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          status?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
