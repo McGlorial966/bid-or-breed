@@ -19,6 +19,8 @@ import Community from "./pages/Community";
 import Profile from "./pages/Profile";
 import BreederDashboard from "./pages/BreederDashboard";
 import BidderDashboard from "./pages/BidderDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import BecomeAdmin from "./pages/BecomeAdmin";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -62,6 +64,16 @@ const App = () => (
               <Route path="/dashboard/bidder" element={
                 <ProtectedRoute>
                   <BidderDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/dashboard/admin" element={
+                <ProtectedRoute>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/become-admin" element={
+                <ProtectedRoute>
+                  <BecomeAdmin />
                 </ProtectedRoute>
               } />
               <Route path="/settings" element={

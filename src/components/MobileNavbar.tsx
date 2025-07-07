@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Gavel, Heart, Users, User, Crown, Briefcase, LogOut, Settings } from 'lucide-react';
+import { Home, Gavel, Heart, Users, User, Crown, Briefcase, LogOut, Settings, Shield } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { 
   DropdownMenu, 
@@ -33,6 +33,8 @@ const MobileNavbar = () => {
         return Briefcase;
       case 'breeder':
         return Crown;
+      case 'admin':
+        return Shield;
       default:
         return User;
     }
@@ -46,6 +48,8 @@ const MobileNavbar = () => {
         return 'Bidder';
       case 'breeder':
         return 'Breeder';
+      case 'admin':
+        return 'Admin';
       default:
         return 'Profile';
     }
@@ -59,6 +63,8 @@ const MobileNavbar = () => {
         return '/dashboard/bidder';
       case 'breeder':
         return '/dashboard/breeder';
+      case 'admin':
+        return '/dashboard/admin';
       default:
         return '/profile';
     }

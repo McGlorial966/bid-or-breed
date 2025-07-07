@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Search, Bell, User, LogOut, Crown, Briefcase, Settings } from 'lucide-react';
+import { Menu, X, Search, Bell, User, LogOut, Crown, Briefcase, Settings, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
@@ -49,6 +49,13 @@ const Navbar = () => {
             Breeder
           </Badge>
         );
+      case 'admin':
+        return (
+          <Badge variant="secondary" className="bg-red-100 text-red-800">
+            <Shield className="w-3 h-3 mr-1" />
+            Admin
+          </Badge>
+        );
       default:
         return null;
     }
@@ -62,6 +69,8 @@ const Navbar = () => {
         return '/dashboard/bidder';
       case 'breeder':
         return '/dashboard/breeder';
+      case 'admin':
+        return '/dashboard/admin';
       default:
         return '/profile';
     }
@@ -73,6 +82,8 @@ const Navbar = () => {
         return Briefcase;
       case 'breeder':
         return Crown;
+      case 'admin':
+        return Shield;
       default:
         return User;
     }
