@@ -129,6 +129,14 @@ const MobileNavbar = () => {
                   Dashboard
                 </Link>
               </DropdownMenuItem>
+              {profile?.account_type === 'admin' && (
+                <DropdownMenuItem asChild>
+                  <Link to="/become-admin" className="flex items-center">
+                    <Shield className="mr-2 h-4 w-4" />
+                    User Management
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild>
                 <Link to="/settings" className="flex items-center">
                   <Settings className="mr-2 h-4 w-4" />

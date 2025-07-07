@@ -174,43 +174,61 @@ const Signup = () => {
       const success = await signUp(email, password, fullName, accountType);
       
       if (success) {
-        // Get the current user after signup
         const { data: { user } } = await supabase.auth.getUser();
         
-        if (user && accountType !== 'general_user') {
-          // Upload documents and create verification request
-          let documentPaths = {};
-          
-          if (accountType === 'bidder') {
-            const uploadedDocs = await uploadDocuments(user.id, bidderData.documents, 'bidder');
-            documentPaths = Object.assign({}, ...uploadedDocs);
-            
-            await supabase.from('verification_requests').insert({
+        if (user) {
+          // If requesting admin account, create approval request instead of direct assignment
+          if (accountType === 'admin') {
+            await supabase.from('admin_approval_requests').insert({
               user_id: user.id,
-              account_type: accountType,
-              submitted_data: {
-                ...bidderData,
-                documents: documentPaths
-              }
+              requested_account_type: accountType,
+              justification: "Request for admin account access"
             });
-          } else if (accountType === 'breeder') {
-            const uploadedDocs = await uploadDocuments(user.id, breederData.documents, 'breeder');
-            documentPaths = Object.assign({}, ...uploadedDocs);
+
+            toast({
+              title: "Account Created",
+              description: "Your admin account request has been submitted for approval. You'll be notified once reviewed.",
+            });
+          } else if (accountType !== 'general_user') {
+            // Handle bidder/breeder verification as before
+            let documentPaths = {};
             
-            await supabase.from('verification_requests').insert({
-              user_id: user.id,
-              account_type: accountType,
-              submitted_data: {
-                ...breederData,
-                documents: documentPaths
-              }
+            if (accountType === 'bidder') {
+              const uploadedDocs = await uploadDocuments(user.id, bidderData.documents, 'bidder');
+              documentPaths = Object.assign({}, ...uploadedDocs);
+              
+              await supabase.from('verification_requests').insert({
+                user_id: user.id,
+                account_type: accountType,
+                submitted_data: {
+                  ...bidderData,
+                  documents: documentPaths
+                }
+              });
+            } else if (accountType === 'breeder') {
+              const uploadedDocs = await uploadDocuments(user.id, breederData.documents, 'breeder');
+              documentPaths = Object.assign({}, ...uploadedDocs);
+              
+              await supabase.from('verification_requests').insert({
+                user_id: user.id,
+                account_type: accountType,
+                submitted_data: {
+                  ...breederData,
+                  documents: documentPaths
+                }
+              });
+            }
+            
+            toast({
+              title: "Account Created",
+              description: "Your verification request has been submitted and is under review.",
+            });
+          } else {
+            toast({
+              title: "Account Created",
+              description: "Welcome to Bid & Breed! Please check your email to verify your account.",
             });
           }
-          
-          toast({
-            title: "Account Created",
-            description: "Your verification request has been submitted and is under review.",
-          });
         }
         
         navigate('/');

@@ -50,6 +50,81 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_approval_requests: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          id: string
+          justification: string | null
+          rejected_reason: string | null
+          requested_account_type: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          justification?: string | null
+          rejected_reason?: string | null
+          requested_account_type: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          justification?: string | null
+          rejected_reason?: string | null
+          requested_account_type?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      admin_invitations: {
+        Row: {
+          account_type: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invitation_token: string
+          invited_by: string
+          status: string
+          used_at: string | null
+        }
+        Insert: {
+          account_type?: string
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invitation_token?: string
+          invited_by: string
+          status?: string
+          used_at?: string | null
+        }
+        Update: {
+          account_type?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invitation_token?: string
+          invited_by?: string
+          status?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       agreements: {
         Row: {
           accepted_at: string | null
