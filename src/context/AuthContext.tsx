@@ -49,7 +49,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .single();
 
       if (error) throw error;
-      setProfile(data);
+      
+      const profileData = {
+        id: data.id,
+        email: data.email,
+        full_name: data.full_name,
+        phone: data.phone,
+        profile_image_url: data.profile_image_url,
+        account_type: data.account_type as AccountType,
+        created_at: data.created_at,
+        updated_at: data.updated_at
+      };
+      
+      setProfile(profileData);
     } catch (error) {
       console.error('Error fetching profile:', error);
       setProfile(null);

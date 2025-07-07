@@ -99,7 +99,7 @@ const ProfilePage = () => {
           <div className="flex flex-col md:flex-row items-start md:items-center space-y-4 md:space-y-0 md:space-x-6">
             <div className="relative">
               <Avatar className="h-24 w-24">
-                <AvatarImage src={profile?.avatar_url || '/placeholder.svg'} />
+                <AvatarImage src={profile?.profile_image_url || '/placeholder.svg'} />
                 <AvatarFallback className="text-2xl">
                   {profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || 'U'}
                 </AvatarFallback>

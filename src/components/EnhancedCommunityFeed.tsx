@@ -65,7 +65,7 @@ const EnhancedCommunityFeed = () => {
       id: Date.now().toString(),
       author: {
         name: profile.full_name || user.email || 'Anonymous',
-        avatar: profile.avatar_url || '',
+        avatar: profile.profile_image_url || '',
         account_type: profile.account_type || 'general_user'
       },
       content: postContent,
@@ -101,7 +101,7 @@ const EnhancedCommunityFeed = () => {
                 className="w-full flex items-center gap-3 text-left text-gray-600 hover:text-bidbreed-purple transition-colors"
               >
                 <Avatar className="w-10 h-10">
-                  <AvatarImage src={profile?.avatar_url || ''} />
+                  <AvatarImage src={profile?.profile_image_url || ''} />
                   <AvatarFallback className="bg-bidbreed-purple text-white">
                     {profile?.full_name?.charAt(0) || user?.email?.charAt(0)?.toUpperCase()}
                   </AvatarFallback>
@@ -116,7 +116,7 @@ const EnhancedCommunityFeed = () => {
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <Avatar className="w-10 h-10">
-                    <AvatarImage src={profile?.avatar_url || ''} />
+                    <AvatarImage src={profile?.profile_image_url || ''} />
                     <AvatarFallback className="bg-bidbreed-purple text-white">
                       {profile?.full_name?.charAt(0) || user?.email?.charAt(0)?.toUpperCase()}
                     </AvatarFallback>
