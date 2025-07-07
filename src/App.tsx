@@ -1,0 +1,86 @@
+
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/context/AuthContext";
+import { useSessionTimeout } from "@/hooks/useSessionTimeout";
+import Index from "./pages/Index";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import Animals from "./pages/Animals";
+import Auctions from "./pages/Auctions";
+import AuctionDetails from "./pages/AuctionDetails";
+import Breeders from "./pages/Breeders";
+import Community from "./pages/Community";
+import Profile from "./pages/Profile";
+import BreederDashboard from "./pages/BreederDashboard";
+import BidderDashboard from "./pages/BidderDashboard";
+import Notifications from "./pages/Notifications";
+import NotFound from "./pages/NotFound";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+const queryClient = new QueryClient();
+
+const SessionManager = ({ children }: { children: React.ReactNode }) => {
+  useSessionTimeout();
+  return <>{children}</>;
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <AuthProvider>
+          <SessionManager>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password/:token" element={<ResetPassword />} />
+              <Route path="/animals" element={<Animals />} />
+              <Route path="/auctions" element={<Auctions />} />
+              <Route path="/auctions/:id" element={<AuctionDetails />} />
+              <Route path="/breeders" element={<Breeders />} />
+              <Route path="/community" element={<Community />} />
+              <Route path="/profile" element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              } />
+              <Route path="/dashboard/breeder" element={
+                <ProtectedRoute>
+                  <BreederDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/dashboard/bidder" element={
+                <ProtectedRoute>
+                  <BidderDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/settings" element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              } />
+              <Route path="/notifications" element={
+                <ProtectedRoute>
+                  <Notifications />
+                </ProtectedRoute>
+              } />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </SessionManager>
+        </AuthProvider>
+      </BrowserRouter>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
+
+export default App;

@@ -1,0 +1,116 @@
+
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { MapPin, Star, Shield, Heart } from 'lucide-react';
+
+interface BreederCardProps {
+  id: string;
+  name: string;
+  location: string;
+  specialty: string;
+  rating: number;
+  reviewCount: number;
+  verified: boolean;
+  image: string;
+  description: string;
+  certifications: string[];
+  activeListings: number;
+}
+
+const BreederCard = ({
+  id,
+  name,
+  location,
+  specialty,
+  rating,
+  reviewCount,
+  verified,
+  image,
+  description,
+  certifications,
+  activeListings
+}: BreederCardProps) => {
+  return (
+    <Card className="overflow-hidden shadow-md">
+      <div className="relative">
+        <img 
+          src={image} 
+          alt={name}
+          className="w-full h-48 object-cover"
+        />
+        <div className="absolute top-3 left-3 right-3 flex justify-between">
+          <Button variant="outline" size="sm" className="bg-white/90 h-8 w-8 p-0">
+            <Heart size={14} />
+          </Button>
+          {verified && (
+            <Badge className="bg-green-100 text-green-800 flex items-center gap-1 text-xs">
+              <Shield size={12} />
+              Verified
+            </Badge>
+          )}
+        </div>
+      </div>
+      
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start mb-3">
+          <h3 className="text-lg font-semibold text-bidbreed-dark-text flex-1 mr-2">
+            {name}
+          </h3>
+          <div className="flex items-center space-x-1 flex-shrink-0">
+            <Star size={16} className="text-bidbreed-soft-orange fill-current" />
+            <span className="text-sm font-semibold">{rating}</span>
+            <span className="text-xs text-gray-500">({reviewCount})</span>
+          </div>
+        </div>
+        
+        <div className="flex items-center text-gray-600 mb-3">
+          <MapPin size={14} className="mr-1 flex-shrink-0" />
+          <span className="text-sm truncate">{location}</span>
+        </div>
+        
+        <div className="mb-3">
+          <Badge variant="outline" className="text-bidbreed-purple border-bidbreed-purple text-xs">
+            {specialty}
+          </Badge>
+        </div>
+        
+        <p className="text-sm text-gray-600 mb-4 line-clamp-2">{description}</p>
+        
+        <div className="mb-4">
+          <div className="flex flex-wrap gap-1">
+            {certifications.slice(0, 1).map((cert, index) => (
+              <Badge key={index} variant="secondary" className="text-xs">
+                {cert}
+              </Badge>
+            ))}
+            {certifications.length > 1 && (
+              <Badge variant="secondary" className="text-xs">
+                +{certifications.length - 1} more
+              </Badge>
+            )}
+          </div>
+        </div>
+        
+        <div className="flex justify-between items-center">
+          <div className="text-sm text-gray-600">
+            <span className="font-semibold">{activeListings}</span> listings
+          </div>
+          
+          <Link to={`/breeders/${id}`}>
+            <Button 
+              size="sm" 
+              className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple h-10 px-6"
+            >
+              View Profile
+            </Button>
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default BreederCard;
