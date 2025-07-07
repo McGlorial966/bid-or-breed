@@ -17,7 +17,7 @@ interface ApprovalRequest {
   justification: string;
   status: string;
   created_at: string;
-  profiles: {
+  user_profile: {
     full_name: string;
     email: string;
   } | null;
@@ -41,21 +41,29 @@ const AdminApprovalRequests = () => {
     try {
       const { data, error } = await supabase
         .from('admin_approval_requests')
-        .select(`
-          *,
-          profiles!admin_approval_requests_user_id_fkey (
-            full_name,
-            email
-          )
-        `)
+        .select('*')
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       
-      // Filter out requests with missing profiles
-      const validRequests = (data || []).filter(request => request.profiles) as ApprovalRequest[];
-      setRequests(validRequests);
+      // Fetch profile information for each request separately
+      const requestsWithProfiles = await Promise.all(
+        (data || []).map(async (request) => {
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('full_name, email')
+            .eq('id', request.user_id)
+            .single();
+          
+          return {
+            ...request,
+            user_profile: profileData || null
+          };
+        })
+      );
+      
+      setRequests(requestsWithProfiles);
     } catch (error: any) {
       console.error('Error fetching approval requests:', error);
       toast({
@@ -155,8 +163,8 @@ const AdminApprovalRequests = () => {
                 <CardContent className="pt-4">
                   <div className="flex justify-between items-start mb-3">
                     <div>
-                      <h4 className="font-semibold">{request.profiles?.full_name || 'Unknown User'}</h4>
-                      <p className="text-sm text-gray-600">{request.profiles?.email || 'No email'}</p>
+                      <h4 className="font-semibold">{request.user_profile?.full_name || 'Unknown User'}</h4>
+                      <p className="text-sm text-gray-600">{request.user_profile?.email || 'No email'}</p>
                     </div>
                     <Badge variant="secondary" className="bg-orange-100 text-orange-800">
                       <Clock className="w-3 h-3 mr-1" />

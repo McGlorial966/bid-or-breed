@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -5,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, type AccountType } from '@/context/AuthContext';
 import { Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react';
 import SignupSteps from '@/components/SignupSteps';
 import AccountTypeSelector from '@/components/AccountTypeSelector';
@@ -13,9 +14,6 @@ import BidderVerificationForm from '@/components/verification/BidderVerification
 import BreederVerificationForm from '@/components/verification/BreederVerificationForm';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
-// Use the AccountType from AuthContext instead of defining locally
-import type { AccountType } from '@/context/AuthContext';
 
 interface BidderVerificationData {
   businessName: string;
