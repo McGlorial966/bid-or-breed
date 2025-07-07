@@ -42,7 +42,7 @@ const RewardsSystem = () => {
 
   const fetchRewardsData = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('user_rewards')
         .select('*')
         .eq('user_id', user?.id)
@@ -61,7 +61,7 @@ const RewardsSystem = () => {
 
   const fetchAchievements = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('achievements')
         .select('*')
         .order('points_reward', { ascending: false });
@@ -79,7 +79,7 @@ const RewardsSystem = () => {
 
   const fetchEarnedAchievements = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('user_achievements')
         .select(`
           earned_at,
@@ -92,7 +92,7 @@ const RewardsSystem = () => {
         return;
       }
 
-      const earned = data?.map(item => ({
+      const earned = data?.map((item: any) => ({
         ...item.achievements,
         earned_at: item.earned_at
       })) || [];

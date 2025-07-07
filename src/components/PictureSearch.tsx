@@ -49,8 +49,8 @@ const PictureSearch = ({ onClose, onSearch }: PictureSearchProps) => {
         ]
       };
 
-      // Store search in database
-      const { error } = await supabase
+      // Store search in database using type assertion
+      const { error } = await (supabase as any)
         .from('image_searches')
         .insert({
           image_url: previewImage,
