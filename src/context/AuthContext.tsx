@@ -1,10 +1,9 @@
-
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
-type AccountType = 'general_user' | 'bidder' | 'breeder';
+type AccountType = 'general_user' | 'bidder' | 'breeder' | 'admin';
 
 type UserProfile = {
   id: string;
