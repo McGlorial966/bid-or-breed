@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Heart, Share2, Activity, ChevronDown, Camera, Video } from 'lucide-react';
+import ScrollAnimatedCard from '@/components/ScrollAnimatedCard';
 
 interface PetPortfolioProps {
   petId: string;
@@ -74,7 +74,7 @@ const PetPortfolio = ({ petId }: PetPortfolioProps) => {
   };
 
   return (
-    <div className="max-w-sm mx-auto p-4 space-y-6">
+    <div className="max-w-sm mx-auto p-4 space-y-6 pb-32">
       {/* Mobile Header */}
       <div className="space-y-4">
         <div className="flex justify-between items-start">
@@ -144,7 +144,6 @@ const PetPortfolio = ({ petId }: PetPortfolioProps) => {
             </div>
           </div>
           
-          {/* Mobile Thumbnail Gallery */}
           <div className="p-3">
             <div className="flex gap-2 overflow-x-auto">
               {petData.images.map((img, index) => (
@@ -302,22 +301,27 @@ const PetPortfolio = ({ petId }: PetPortfolioProps) => {
         </Collapsible>
       </div>
 
-      {/* Mobile Action Buttons */}
-      <div className="fixed bottom-20 left-0 right-0 p-4 bg-white border-t">
-        <div className="max-w-sm mx-auto space-y-3">
-          <Button size="lg" className="w-full bg-bidbreed-purple hover:bg-bidbreed-deep-purple h-12">
-            Contact Breeder
-          </Button>
-          <div className="grid grid-cols-2 gap-3">
-            <Button size="lg" variant="outline" className="border-bidbreed-purple text-bidbreed-purple h-12">
-              Schedule Visit
+      {/* Scroll Animated Action Buttons */}
+      <ScrollAnimatedCard 
+        className="fixed bottom-20 left-0 right-0 z-40"
+        fadeThreshold={150}
+      >
+        <div className="p-4 bg-white border-t">
+          <div className="max-w-sm mx-auto space-y-3">
+            <Button size="lg" className="w-full bg-bidbreed-purple hover:bg-bidbreed-deep-purple h-12">
+              Contact Breeder
             </Button>
-            <Button size="lg" variant="outline" className="h-12">
-              More Info
-            </Button>
+            <div className="grid grid-cols-2 gap-3">
+              <Button size="lg" variant="outline" className="border-bidbreed-purple text-bidbreed-purple h-12">
+                Schedule Visit
+              </Button>
+              <Button size="lg" variant="outline" className="h-12">
+                More Info
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      </ScrollAnimatedCard>
     </div>
   );
 };
