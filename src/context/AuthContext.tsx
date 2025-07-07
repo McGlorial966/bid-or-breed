@@ -48,7 +48,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', userId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Profile fetch error:', error);
+        // If profile doesn't exist, try to create it
+        if (error.code === 'PGRST116') {
+          console.log('Profile not found, will be created by trigger');
+          return;
+        }
+        throw error;
+      }
       
       const profileData = {
         id: data.id,
@@ -78,7 +86,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          await fetchProfile(session.user.id);
+          // Add a small delay to allow trigger to complete
+          setTimeout(() => {
+            fetchProfile(session.user.id);
+          }, 500);
         } else {
           setProfile(null);
         }
