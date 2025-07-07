@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,7 @@ import BreederVerificationForm from '@/components/verification/BreederVerificati
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
-type AccountType = 'general_user' | 'bidder' | 'breeder';
+type AccountType = 'general_user' | 'bidder' | 'breeder' | 'admin';
 
 interface BidderVerificationData {
   businessName: string;

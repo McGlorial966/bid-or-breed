@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -19,7 +20,7 @@ interface ApprovalRequest {
   profiles: {
     full_name: string;
     email: string;
-  };
+  } | null;
 }
 
 const AdminApprovalRequests = () => {
@@ -51,7 +52,10 @@ const AdminApprovalRequests = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setRequests(data || []);
+      
+      // Filter out requests with missing profiles
+      const validRequests = (data || []).filter(request => request.profiles) as ApprovalRequest[];
+      setRequests(validRequests);
     } catch (error: any) {
       console.error('Error fetching approval requests:', error);
       toast({
@@ -151,8 +155,8 @@ const AdminApprovalRequests = () => {
                 <CardContent className="pt-4">
                   <div className="flex justify-between items-start mb-3">
                     <div>
-                      <h4 className="font-semibold">{request.profiles.full_name}</h4>
-                      <p className="text-sm text-gray-600">{request.profiles.email}</p>
+                      <h4 className="font-semibold">{request.profiles?.full_name || 'Unknown User'}</h4>
+                      <p className="text-sm text-gray-600">{request.profiles?.email || 'No email'}</p>
                     </div>
                     <Badge variant="secondary" className="bg-orange-100 text-orange-800">
                       <Clock className="w-3 h-3 mr-1" />
