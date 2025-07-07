@@ -217,6 +217,78 @@ export type Database = {
           },
         ]
       }
+      business_profiles: {
+        Row: {
+          available_breeds: string[] | null
+          business_address: string | null
+          business_description: string | null
+          business_email: string | null
+          business_images: string[] | null
+          business_logo_url: string | null
+          business_name: string
+          business_phone: string | null
+          business_type: string
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          license_number: string | null
+          operating_hours: Json | null
+          services_offered: string[] | null
+          social_media_links: Json | null
+          specializations: string[] | null
+          updated_at: string | null
+          user_id: string | null
+          website_url: string | null
+          years_in_business: number | null
+        }
+        Insert: {
+          available_breeds?: string[] | null
+          business_address?: string | null
+          business_description?: string | null
+          business_email?: string | null
+          business_images?: string[] | null
+          business_logo_url?: string | null
+          business_name: string
+          business_phone?: string | null
+          business_type: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          license_number?: string | null
+          operating_hours?: Json | null
+          services_offered?: string[] | null
+          social_media_links?: Json | null
+          specializations?: string[] | null
+          updated_at?: string | null
+          user_id?: string | null
+          website_url?: string | null
+          years_in_business?: number | null
+        }
+        Update: {
+          available_breeds?: string[] | null
+          business_address?: string | null
+          business_description?: string | null
+          business_email?: string | null
+          business_images?: string[] | null
+          business_logo_url?: string | null
+          business_name?: string
+          business_phone?: string | null
+          business_type?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          license_number?: string | null
+          operating_hours?: Json | null
+          services_offered?: string[] | null
+          social_media_links?: Json | null
+          specializations?: string[] | null
+          updated_at?: string | null
+          user_id?: string | null
+          website_url?: string | null
+          years_in_business?: number | null
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           content: string
@@ -366,6 +438,30 @@ export type Database = {
           },
         ]
       }
+      exchange_rates: {
+        Row: {
+          base_currency: string
+          id: string
+          rate: number
+          target_currency: string
+          updated_at: string | null
+        }
+        Insert: {
+          base_currency?: string
+          id?: string
+          rate: number
+          target_currency: string
+          updated_at?: string | null
+        }
+        Update: {
+          base_currency?: string
+          id?: string
+          rate?: number
+          target_currency?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       image_searches: {
         Row: {
           created_at: string | null
@@ -500,6 +596,60 @@ export type Database = {
           },
         ]
       }
+      payment_methods: {
+        Row: {
+          bank_account_last_four: string | null
+          bank_account_name: string | null
+          bank_name: string | null
+          card_brand: string | null
+          card_exp_month: number | null
+          card_exp_year: number | null
+          card_last_four: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          is_default: boolean | null
+          payment_type: string
+          paypal_email: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          bank_account_last_four?: string | null
+          bank_account_name?: string | null
+          bank_name?: string | null
+          card_brand?: string | null
+          card_exp_month?: number | null
+          card_exp_year?: number | null
+          card_last_four?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          payment_type: string
+          paypal_email?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          bank_account_last_four?: string | null
+          bank_account_name?: string | null
+          bank_name?: string | null
+          card_brand?: string | null
+          card_exp_month?: number | null
+          card_exp_year?: number | null
+          card_last_four?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          payment_type?: string
+          paypal_email?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_type: string | null
@@ -519,6 +669,7 @@ export type Database = {
           id: string
           insurance_policy_number: string | null
           phone: string | null
+          preferred_currency: string | null
           profile_image_url: string | null
           specialization: string[] | null
           state: string | null
@@ -548,6 +699,7 @@ export type Database = {
           id: string
           insurance_policy_number?: string | null
           phone?: string | null
+          preferred_currency?: string | null
           profile_image_url?: string | null
           specialization?: string[] | null
           state?: string | null
@@ -577,6 +729,7 @@ export type Database = {
           id?: string
           insurance_policy_number?: string | null
           phone?: string | null
+          preferred_currency?: string | null
           profile_image_url?: string | null
           specialization?: string[] | null
           state?: string | null

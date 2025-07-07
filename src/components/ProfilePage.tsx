@@ -11,6 +11,8 @@ import AccountTypeSelector from './AccountTypeSelector';
 import SubscriptionManager from './SubscriptionManager';
 import QuickStatsCard from './QuickStatsCard';
 import ActivityFeed, { sampleActivities } from './ActivityFeed';
+import DigitalWallet from './DigitalWallet';
+import ProfilePhotoUpload from './ProfilePhotoUpload';
 import { 
   User, 
   MapPin, 
@@ -30,13 +32,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 type AccountType = 'general_user' | 'bidder' | 'breeder';
 
 const ProfilePage = () => {
-  const { profile, isAuthenticated, updateAccountType } = useAuth();
+  const { profile, isAuthenticated, updateAccountType, refreshProfile } = useAuth();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedAccountType, setSelectedAccountType] = useState<AccountType>(
     (profile?.account_type as AccountType) || 'general_user'
   );
@@ -48,12 +52,39 @@ const ProfilePage = () => {
     website: ''
   });
 
-  const handleSaveProfile = () => {
-    toast({
-      title: "Profile Updated",
-      description: "Your profile has been successfully updated."
-    });
-    setIsEditing(false);
+  const handleSaveProfile = async () => {
+    if (!profile?.id) return;
+
+    setIsSaving(true);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: editForm.full_name,
+          phone: editForm.phone,
+          bio: editForm.bio,
+          address: editForm.location
+        })
+        .eq('id', profile.id);
+
+      if (error) throw error;
+
+      await refreshProfile();
+      
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been successfully updated."
+      });
+      setIsEditing(false);
+    } catch (error: any) {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update profile",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleAccountTypeChange = async () => {
@@ -66,6 +97,10 @@ const ProfilePage = () => {
         });
       }
     }
+  };
+
+  const handlePhotoUpdate = async (url: string) => {
+    await refreshProfile();
   };
 
   const getAccountTypeBadge = (accountType?: string) => {
@@ -98,19 +133,21 @@ const ProfilePage = () => {
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row items-start md:items-center space-y-4 md:space-y-0 md:space-x-6">
             <div className="relative">
-              <Avatar className="h-24 w-24">
-                <AvatarImage src={profile?.profile_image_url || '/placeholder.svg'} />
-                <AvatarFallback className="text-2xl">
-                  {profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || 'U'}
-                </AvatarFallback>
-              </Avatar>
-              <Button
-                size="sm"
-                className="absolute -bottom-2 -right-2 rounded-full h-8 w-8 p-0"
-                onClick={() => toast({ title: "Feature Coming Soon", description: "Photo upload will be available soon!" })}
-              >
-                <Camera className="h-4 w-4" />
-              </Button>
+              {isEditing ? (
+                <ProfilePhotoUpload
+                  currentPhotoUrl={profile?.profile_image_url}
+                  onPhotoUpdate={handlePhotoUpdate}
+                />
+              ) : (
+                <div className="relative">
+                  <Avatar className="h-24 w-24">
+                    <AvatarImage src={profile?.profile_image_url || '/placeholder.svg'} />
+                    <AvatarFallback className="text-2xl">
+                      {profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+              )}
             </div>
 
             <div className="flex-1 space-y-2">
@@ -129,6 +166,7 @@ const ProfilePage = () => {
                     variant={isEditing ? "outline" : "default"}
                     size="sm"
                     className="flex items-center space-x-2"
+                    disabled={isSaving}
                   >
                     {isEditing ? (
                       <>
@@ -175,9 +213,13 @@ const ProfilePage = () => {
                     onChange={(e) => setEditForm({...editForm, bio: e.target.value})}
                     rows={3}
                   />
-                  <Button onClick={handleSaveProfile} className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple">
+                  <Button 
+                    onClick={handleSaveProfile} 
+                    className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple"
+                    disabled={isSaving}
+                  >
                     <Save className="h-4 w-4 mr-2" />
-                    Save Changes
+                    {isSaving ? 'Saving...' : 'Save Changes'}
                   </Button>
                 </div>
               ) : (
@@ -188,7 +230,7 @@ const ProfilePage = () => {
                   </div>
                   <div className="flex items-center text-gray-600">
                     <MapPin className="h-4 w-4 mr-2" />
-                    <span>Austin, TX</span>
+                    <span>{profile?.address || 'No location set'}</span>
                   </div>
                 </div>
               )}
@@ -301,34 +343,7 @@ const ProfilePage = () => {
         </TabsContent>
 
         <TabsContent value="wallet">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wallet className="h-5 w-5" />
-                Digital Wallet
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-green-600">$0.00</div>
-                  <p className="text-gray-600">Available Balance</p>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <Button className="w-full">Add Funds</Button>
-                  <Button variant="outline" className="w-full">Withdraw</Button>
-                </div>
-
-                <div className="border-t pt-4">
-                  <h3 className="font-medium mb-3">Recent Transactions</h3>
-                  <div className="text-center py-8 text-gray-500">
-                    <p className="text-sm">No transactions yet</p>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <DigitalWallet />
         </TabsContent>
 
         <TabsContent value="rewards">

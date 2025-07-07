@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import AddFundsModal from './AddFundsModal';
+import CurrencySelector from './CurrencySelector';
 
 interface WalletData {
   balance: number;
@@ -46,10 +47,9 @@ const DigitalWallet = () => {
   const fetchWalletData = async () => {
     try {
       // For now, we'll use mock data since user_wallets table doesn't exist yet
-      // This would normally query the user_wallets table
       const mockWalletData = {
         balance: 1500.50,
-        currency: 'USD',
+        currency: profile?.preferred_currency || 'USD',
         subscription_status: 'active',
         total_commission_paid: 250.00
       };
@@ -83,7 +83,6 @@ const DigitalWallet = () => {
   };
 
   const handleAddFundsSuccess = async (amount: number) => {
-    // Update wallet balance (mock implementation)
     if (wallet) {
       setWallet({
         ...wallet,
@@ -91,7 +90,6 @@ const DigitalWallet = () => {
       });
     }
     
-    // Add transaction record (mock)
     const newTransaction: Transaction = {
       id: Date.now().toString(),
       type: 'deposit',
@@ -162,15 +160,22 @@ const DigitalWallet = () => {
 
   return (
     <div className="space-y-4">
-      {/* Wallet Balance */}
+      {/* Wallet Balance with Currency Selector */}
       <Card className="bg-bidbreed-brand-green text-white">
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div className="flex-1">
               <p className="text-green-100 text-sm">Available Balance</p>
-              <p className="text-3xl font-bold">
-                ${wallet?.balance?.toFixed(2) || '0.00'}
-              </p>
+              <div className="text-3xl font-bold">
+                <CurrencySelector 
+                  amount={wallet?.balance || 0}
+                  onCurrencyChange={(currency) => {
+                    if (wallet) {
+                      setWallet({ ...wallet, currency });
+                    }
+                  }}
+                />
+              </div>
               <p className="text-green-100 text-sm">{wallet?.currency || 'USD'}</p>
             </div>
             <div className="flex items-center gap-2">

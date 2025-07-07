@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ResponsiveLayout from '@/components/ResponsiveLayout';
 import AddAnimalModal from '@/components/AddAnimalModal';
 import AnalyticsModal from '@/components/AnalyticsModal';
@@ -7,15 +7,21 @@ import ScheduleModal from '@/components/ScheduleModal';
 import InquiriesModal from '@/components/InquiriesModal';
 import ManageListingModal from '@/components/ManageListingModal';
 import DocumentUploadModal from '@/components/DocumentUploadModal';
+import CreateBusinessProfileModal from '@/components/CreateBusinessProfileModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText } from 'lucide-react';
+import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 const BreederDashboard = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
   
   const [myListings] = useState([
     {
@@ -28,6 +34,9 @@ const BreederDashboard = () => {
       image: 'https://images.unsplash.com/photo-1493962853295-0fd70327578a'
     }
   ]);
+
+  const [hasBusinessProfile, setHasBusinessProfile] = useState(false);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   const stats = {
     activeListings: 3,
@@ -43,7 +52,31 @@ const BreederDashboard = () => {
   const [showInquiries, setShowInquiries] = useState(false);
   const [showManageListing, setShowManageListing] = useState(false);
   const [showDocumentUpload, setShowDocumentUpload] = useState(false);
+  const [showCreateBusiness, setShowCreateBusiness] = useState(false);
   const [selectedAnimalId, setSelectedAnimalId] = useState<string | null>(null);
+
+  useEffect(() => {
+    checkBusinessProfile();
+  }, [user]);
+
+  const checkBusinessProfile = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('business_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('business_type', 'breeder')
+        .single();
+
+      setHasBusinessProfile(!!data);
+    } catch (error) {
+      console.error('Error checking business profile:', error);
+    } finally {
+      setIsLoadingProfile(false);
+    }
+  };
 
   const handleManageListing = (animalId: string) => {
     setSelectedAnimalId(animalId);
@@ -52,6 +85,14 @@ const BreederDashboard = () => {
 
   const handleAnimalAdded = () => {
     console.log('Animal added successfully');
+  };
+
+  const handleBusinessProfileSuccess = () => {
+    setHasBusinessProfile(true);
+    toast({
+      title: "Success",
+      description: "Your breeder profile will now appear in the Find Breeders section!",
+    });
   };
 
   return (
@@ -70,13 +111,40 @@ const BreederDashboard = () => {
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-2xl md:text-4xl font-bold mb-2">Dashboard</h1>
+            <h1 className="text-2xl md:text-4xl font-bold mb-2">Breeder Dashboard</h1>
             <p className="text-sm md:text-xl text-white/90 max-w-2xl mx-auto">
               Manage your animals and track your breeding business
             </p>
           </div>
         </div>
       </section>
+
+      {/* Business Profile Alert */}
+      {!isLoadingProfile && !hasBusinessProfile && (
+        <section className="py-4 bg-yellow-50 border-b">
+          <div className="container mx-auto px-4">
+            <Card className="bg-yellow-100 border-yellow-300">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-yellow-800">Create Your Breeder Profile</h3>
+                    <p className="text-sm text-yellow-700">
+                      Set up your business profile to appear in the Find Breeders section and attract more customers.
+                    </p>
+                  </div>
+                  <Button 
+                    onClick={() => setShowCreateBusiness(true)}
+                    className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                  >
+                    <Building className="h-4 w-4 mr-2" />
+                    Create Profile
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      )}
 
       {/* Stats Cards */}
       <section className="py-6 bg-bidbreed-light-gray">
@@ -126,7 +194,7 @@ const BreederDashboard = () => {
           {/* Quick Actions */}
           <div className="mb-8">
             <h2 className="text-xl font-bold text-bidbreed-dark-text mb-4">Quick Actions</h2>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
               <Button 
                 className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowAddAnimal(true)}
@@ -165,6 +233,14 @@ const BreederDashboard = () => {
               >
                 <FileText className="h-5 w-5" />
                 <span className="text-xs">Documents</span>
+              </Button>
+              <Button 
+                variant="outline" 
+                className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
+                onClick={() => setShowCreateBusiness(true)}
+              >
+                <Building className="h-5 w-5" />
+                <span className="text-xs">Business</span>
               </Button>
             </div>
           </div>
@@ -252,6 +328,12 @@ const BreederDashboard = () => {
       <ScheduleModal isOpen={showSchedule} onClose={() => setShowSchedule(false)} />
       <InquiriesModal isOpen={showInquiries} onClose={() => setShowInquiries(false)} />
       <DocumentUploadModal isOpen={showDocumentUpload} onClose={() => setShowDocumentUpload(false)} />
+      <CreateBusinessProfileModal
+        isOpen={showCreateBusiness}
+        onClose={() => setShowCreateBusiness(false)}
+        businessType="breeder"
+        onSuccess={handleBusinessProfileSuccess}
+      />
       {selectedAnimalId && (
         <ManageListingModal
           isOpen={showManageListing}
