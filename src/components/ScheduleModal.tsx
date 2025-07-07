@@ -49,7 +49,7 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({ isOpen, onClose }) => {
     setLoading(true);
     try {
       // First get appointments
-      const { data: appointmentsData, error: appointmentsError } = await supabase
+      const { data: appointmentsData, error: appointmentsError } = await (supabase as any)
         .from('appointments')
         .select(`
           *,
@@ -62,8 +62,8 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({ isOpen, onClose }) => {
 
       // Then get profile data for each appointment
       const enrichedAppointments = await Promise.all(
-        (appointmentsData || []).map(async (appointment) => {
-          const { data: profileData } = await supabase
+        (appointmentsData || []).map(async (appointment: any) => {
+          const { data: profileData } = await (supabase as any)
             .from('profiles')
             .select('full_name, email')
             .eq('id', appointment.visitor_id)
@@ -71,12 +71,14 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({ isOpen, onClose }) => {
 
           return {
             ...appointment,
+            visitor_notes: appointment.visitor_notes || '',
+            breeder_notes: appointment.breeder_notes || '',
             profiles: profileData
           };
         })
       );
 
-      setAppointments(enrichedAppointments);
+      setAppointments(enrichedAppointments as Appointment[]);
     } catch (error) {
       console.error('Error fetching appointments:', error);
       setAppointments([]);
@@ -87,7 +89,7 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({ isOpen, onClose }) => {
 
   const updateAppointmentStatus = async (appointmentId: string, status: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('appointments')
         .update({ status })
         .eq('id', appointmentId);

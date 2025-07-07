@@ -36,7 +36,7 @@ const SubscriptionManager = () => {
 
   const fetchSubscription = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('subscriptions')
         .select('*')
         .eq('user_id', user?.id)
@@ -48,7 +48,7 @@ const SubscriptionManager = () => {
         return;
       }
 
-      setSubscription(data);
+      setSubscription(data as Subscription);
     } catch (error) {
       console.error('Error:', error);
     } finally {
@@ -58,7 +58,7 @@ const SubscriptionManager = () => {
 
   const handleSubscriptionSuccess = async (subscriptionId: string) => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('subscriptions')
         .upsert({
           user_id: user?.id,
@@ -82,7 +82,7 @@ const SubscriptionManager = () => {
         return;
       }
 
-      setSubscription(data);
+      setSubscription(data as Subscription);
       toast({
         title: "Subscription Activated!",
         description: "Your Professional Bidder subscription is now active.",

@@ -55,7 +55,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectRoom }) => {
 
     try {
       // Get rooms where user is a participant
-      const { data: roomsData, error: roomsError } = await supabase
+      const { data: roomsData, error: roomsError } = await (supabase as any)
         .from('chat_participants')
         .select(`
           room_id,
@@ -73,11 +73,11 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectRoom }) => {
       if (roomsError) throw roomsError;
 
       const roomsWithDetails = await Promise.all(
-        roomsData.map(async (room) => {
+        (roomsData || []).map(async (room: any) => {
           const roomId = room.chat_rooms.id;
 
           // Get last message with sender profile
-          const { data: lastMessageData } = await supabase
+          const { data: lastMessageData } = await (supabase as any)
             .from('chat_messages')
             .select(`
               content,
@@ -93,7 +93,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectRoom }) => {
           let lastMessage = undefined;
           if (lastMessageData) {
             // Get sender profile separately
-            const { data: senderProfile } = await supabase
+            const { data: senderProfile } = await (supabase as any)
               .from('profiles')
               .select('full_name')
               .eq('id', lastMessageData.sender_id)
@@ -107,7 +107,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectRoom }) => {
           }
 
           // Get participant profiles for private chats
-          const { data: participantIds } = await supabase
+          const { data: participantIds } = await (supabase as any)
             .from('chat_participants')
             .select('user_id')
             .eq('room_id', roomId)
@@ -116,12 +116,12 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectRoom }) => {
 
           let participantNames: string[] = [];
           if (participantIds && participantIds.length > 0) {
-            const { data: participantProfiles } = await supabase
+            const { data: participantProfiles } = await (supabase as any)
               .from('profiles')
               .select('full_name')
-              .in('id', participantIds.map(p => p.user_id));
+              .in('id', participantIds.map((p: any) => p.user_id));
 
-            participantNames = participantProfiles?.map(p => p.full_name).filter(Boolean) || [];
+            participantNames = participantProfiles?.map((p: any) => p.full_name).filter(Boolean) || [];
           }
 
           // Get unread count (simplified - could be enhanced with actual read status)
@@ -139,7 +139,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectRoom }) => {
         })
       );
 
-      setRooms(roomsWithDetails);
+      setRooms(roomsWithDetails as ChatRoom[]);
     } catch (error) {
       console.error('Error fetching chat rooms:', error);
     } finally {

@@ -70,7 +70,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ roomId, onBack }) => {
 
   const fetchRoomInfo = async () => {
     try {
-      const { data: roomData, error: roomError } = await supabase
+      const { data: roomData, error: roomError } = await (supabase as any)
         .from('chat_rooms')
         .select('id, name, room_type')
         .eq('id', roomId)
@@ -79,7 +79,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ roomId, onBack }) => {
       if (roomError) throw roomError;
 
       // Get participant user IDs
-      const { data: participantIds } = await supabase
+      const { data: participantIds } = await (supabase as any)
         .from('chat_participants')
         .select('user_id')
         .eq('room_id', roomId)
@@ -89,12 +89,12 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ roomId, onBack }) => {
       let participantNames: string[] = [];
       if (participantIds && participantIds.length > 0) {
         // Get participant profiles separately
-        const { data: participantProfiles } = await supabase
+        const { data: participantProfiles } = await (supabase as any)
           .from('profiles')
           .select('full_name')
-          .in('id', participantIds.map(p => p.user_id));
+          .in('id', participantIds.map((p: any) => p.user_id));
 
-        participantNames = participantProfiles?.map(p => p.full_name).filter(Boolean) || [];
+        participantNames = participantProfiles?.map((p: any) => p.full_name).filter(Boolean) || [];
       }
 
       setRoomInfo({
@@ -108,7 +108,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ roomId, onBack }) => {
 
   const fetchMessages = async () => {
     try {
-      const { data: messagesData, error } = await supabase
+      const { data: messagesData, error } = await (supabase as any)
         .from('chat_messages')
         .select(`
           id,
@@ -124,31 +124,31 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ roomId, onBack }) => {
       if (error) throw error;
 
       // Get sender profiles for all messages
-      const senderIds = [...new Set(messagesData.map(msg => msg.sender_id))];
-      const { data: senderProfiles } = await supabase
+      const senderIds = [...new Set(messagesData.map((msg: any) => msg.sender_id))];
+      const { data: senderProfiles } = await (supabase as any)
         .from('profiles')
-        .select('id, full_name, avatar_url')
+        .select('id, full_name, profile_image_url')
         .in('id', senderIds);
 
       const senderProfileMap = new Map();
-      senderProfiles?.forEach(profile => {
+      senderProfiles?.forEach((profile: any) => {
         senderProfileMap.set(profile.id, profile);
       });
 
-      const formattedMessages = messagesData.map(msg => {
+      const formattedMessages = messagesData.map((msg: any) => {
         const senderProfile = senderProfileMap.get(msg.sender_id);
         return {
           id: msg.id,
           content: msg.content,
           sender_id: msg.sender_id,
           sender_name: senderProfile?.full_name || 'Unknown User',
-          sender_avatar: senderProfile?.avatar_url,
+          sender_avatar: senderProfile?.profile_image_url,
           created_at: msg.created_at,
           message_type: msg.message_type
         };
       });
 
-      setMessages(formattedMessages);
+      setMessages(formattedMessages as Message[]);
     } catch (error) {
       console.error('Error fetching messages:', error);
     } finally {
@@ -161,7 +161,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ roomId, onBack }) => {
 
     setSending(true);
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('chat_messages')
         .insert({
           room_id: roomId,
