@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -169,14 +168,28 @@ const Signup = () => {
     setLoading(true);
     
     try {
+      // Check if this is the bootstrap admin user
+      const isBootstrapAdmin = email.toLowerCase() === 'mcgthegreat@gmail.com' && accountType === 'admin';
+      
       const success = await signUp(email, password, fullName, accountType);
       
       if (success) {
         const { data: { user } } = await supabase.auth.getUser();
         
         if (user) {
-          // If requesting admin account, create approval request instead of direct assignment
-          if (accountType === 'admin') {
+          // Special handling for bootstrap admin
+          if (isBootstrapAdmin) {
+            // Directly update the user's account type to admin
+            await supabase.from('profiles').update({
+              account_type: 'admin'
+            }).eq('id', user.id);
+
+            toast({
+              title: "Admin Account Created",
+              description: "Welcome! Your admin account has been created successfully.",
+            });
+          } else if (accountType === 'admin') {
+            // For other admin requests, create approval request
             await supabase.from('admin_approval_requests').insert({
               user_id: user.id,
               requested_account_type: accountType,
