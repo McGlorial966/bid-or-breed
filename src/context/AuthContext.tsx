@@ -13,6 +13,8 @@ type UserProfile = {
   phone: string | null;
   profile_image_url: string | null;
   account_type: AccountType;
+  address: string | null;
+  preferred_currency: string | null;
   created_at: string;
   updated_at: string;
 } | null;
@@ -65,6 +67,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         phone: data.phone,
         profile_image_url: data.profile_image_url,
         account_type: data.account_type as AccountType,
+        address: data.address,
+        preferred_currency: data.preferred_currency,
         created_at: data.created_at,
         updated_at: data.updated_at
       };
