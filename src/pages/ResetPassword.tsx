@@ -66,11 +66,11 @@ const ResetPassword = () => {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#36A668] to-[#2d8f55] px-4">
         <Card className="w-full max-w-md">
           <CardContent className="p-6">
             <div className="text-center">
-              <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
+              <CheckCircle className="w-16 h-16 text-[#36A668] mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Password Reset Complete</h2>
               <p className="text-gray-600">
                 Your password has been successfully updated. You will be redirected to the login page.
@@ -83,10 +83,10 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#36A668] to-[#2d8f55] px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Reset Your Password</CardTitle>
+          <CardTitle className="text-2xl font-bold text-[#36A668]">Reset Your Password</CardTitle>
           <p className="text-gray-600">Enter your new password below</p>
         </CardHeader>
         <CardContent>
@@ -156,7 +156,7 @@ const ResetPassword = () => {
 
             <Button 
               type="submit" 
-              className="w-full" 
+              className="w-full bg-[#36A668] hover:bg-[#2d8f55]" 
               disabled={isLoading}
             >
               {isLoading ? 'Updating Password...' : 'Update Password'}

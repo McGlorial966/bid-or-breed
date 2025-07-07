@@ -7,11 +7,53 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAuth } from '@/context/AuthContext';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react';
+import SignupSteps from '@/components/SignupSteps';
+import AccountTypeSelector from '@/components/AccountTypeSelector';
+import BidderVerificationForm from '@/components/verification/BidderVerificationForm';
+import BreederVerificationForm from '@/components/verification/BreederVerificationForm';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 type AccountType = 'general_user' | 'bidder' | 'breeder';
 
+interface BidderVerificationData {
+  businessName: string;
+  businessRegistrationNumber: string;
+  taxId: string;
+  businessAddress: string;
+  bankingDetails: {
+    accountHolder: string;
+    bankName: string;
+    accountNumber: string;
+    routingNumber: string;
+  };
+  documents: {
+    businessRegistration?: File;
+    taxCertificate?: File;
+    bankStatement?: File;
+    idDocument?: File;
+  };
+}
+
+interface BreederVerificationData {
+  breedingLicenseNumber: string;
+  facilityAddress: string;
+  yearsOfExperience: number;
+  specialization: string[];
+  insurancePolicyNumber: string;
+  documents: {
+    breedingLicense?: File;
+    facilityInspection?: File;
+    veterinaryRecords?: File;
+    insuranceDocument?: File;
+    idDocument?: File;
+    facilityPhotos?: File;
+  };
+}
+
 const Signup = () => {
+  const [currentStep, setCurrentStep] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -20,8 +62,33 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [bidderData, setBidderData] = useState<BidderVerificationData>({
+    businessName: '',
+    businessRegistrationNumber: '',
+    taxId: '',
+    businessAddress: '',
+    bankingDetails: {
+      accountHolder: '',
+      bankName: '',
+      accountNumber: '',
+      routingNumber: ''
+    },
+    documents: {}
+  });
+  const [breederData, setBreederData] = useState<BreederVerificationData>({
+    breedingLicenseNumber: '',
+    facilityAddress: '',
+    yearsOfExperience: 1,
+    specialization: [],
+    insurancePolicyNumber: '',
+    documents: {}
+  });
+
   const navigate = useNavigate();
   const { signUp } = useAuth();
+  const { toast } = useToast();
+
+  const steps = ['Basic Info', 'Account Type', ...(accountType !== 'general_user' ? ['Verification'] : [])];
 
   const validatePassword = (password: string) => {
     const errors = [];
@@ -33,179 +100,323 @@ const Signup = () => {
     return errors;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const uploadDocuments = async (userId: string, documents: any, documentPrefix: string) => {
+    const uploadPromises = Object.entries(documents).map(async ([key, file]) => {
+      if (file instanceof File) {
+        const fileName = `${userId}/${documentPrefix}_${key}_${Date.now()}.${file.name.split('.').pop()}`;
+        const { data, error } = await supabase.storage
+          .from('verification-documents')
+          .upload(fileName, file);
+        
+        if (error) throw error;
+        
+        // Save document record in database
+        await supabase.from('verification_documents').insert({
+          user_id: userId,
+          document_type: `${documentPrefix}_${key}`,
+          file_name: file.name,
+          file_path: data.path,
+          file_size: file.size,
+          mime_type: file.type
+        });
+        
+        return { [key]: data.path };
+      }
+      return {};
+    });
     
-    if (password !== confirmPassword) {
-      return;
-    }
+    return Promise.all(uploadPromises);
+  };
 
-    const passwordErrors = validatePassword(password);
-    if (passwordErrors.length > 0) {
-      return;
+  const handleNext = () => {
+    if (currentStep === 0) {
+      // Validate basic info
+      if (!email || !password || !confirmPassword || !fullName) {
+        toast({
+          title: "Missing Information",
+          description: "Please fill in all required fields.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      if (password !== confirmPassword) {
+        toast({
+          title: "Password Mismatch",
+          description: "Passwords do not match.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      const passwordErrors = validatePassword(password);
+      if (passwordErrors.length > 0) {
+        toast({
+          title: "Password Requirements",
+          description: `Password must have ${passwordErrors.join(', ')}.`,
+          variant: "destructive"
+        });
+        return;
+      }
     }
+    
+    setCurrentStep(prev => prev + 1);
+  };
 
+  const handleBack = () => {
+    setCurrentStep(prev => prev - 1);
+  };
+
+  const handleSubmit = async () => {
     setLoading(true);
     
-    const success = await signUp(email, password, fullName, accountType);
-    
-    if (success) {
-      navigate('/');
+    try {
+      const success = await signUp(email, password, fullName, accountType);
+      
+      if (success) {
+        // Get the current user after signup
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (user && accountType !== 'general_user') {
+          // Upload documents and create verification request
+          let documentPaths = {};
+          
+          if (accountType === 'bidder') {
+            const uploadedDocs = await uploadDocuments(user.id, bidderData.documents, 'bidder');
+            documentPaths = Object.assign({}, ...uploadedDocs);
+            
+            await supabase.from('verification_requests').insert({
+              user_id: user.id,
+              account_type: accountType,
+              submitted_data: {
+                ...bidderData,
+                documents: documentPaths
+              }
+            });
+          } else if (accountType === 'breeder') {
+            const uploadedDocs = await uploadDocuments(user.id, breederData.documents, 'breeder');
+            documentPaths = Object.assign({}, ...uploadedDocs);
+            
+            await supabase.from('verification_requests').insert({
+              user_id: user.id,
+              account_type: accountType,
+              submitted_data: {
+                ...breederData,
+                documents: documentPaths
+              }
+            });
+          }
+          
+          toast({
+            title: "Account Created",
+            description: "Your verification request has been submitted and is under review.",
+          });
+        }
+        
+        navigate('/');
+      }
+    } catch (error: any) {
+      console.error('Signup error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create account. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   const passwordErrors = password ? validatePassword(password) : [];
+  const isLastStep = currentStep === steps.length - 1;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+    <div className="min-h-screen bg-gradient-to-br from-[#36A668] to-[#2d8f55] flex items-center justify-center p-4">
+      <Card className="w-full max-w-4xl">
         <CardHeader className="text-center space-y-4">
-          <CardTitle className="text-2xl font-bold text-green-800">Create Account</CardTitle>
+          <CardTitle className="text-2xl font-bold text-[#36A668]">Create Account</CardTitle>
           <CardDescription className="text-gray-600">
             Join the Bid & Breed community
           </CardDescription>
+          <SignupSteps currentStep={currentStep} steps={steps} />
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
-              <Input
-                id="fullName"
-                type="text"
-                placeholder="Enter your full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Account Type</Label>
-              <RadioGroup value={accountType} onValueChange={(value) => setAccountType(value as AccountType)}>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="general_user" id="general_user" />
-                  <Label htmlFor="general_user" className="text-sm">General User</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="bidder" id="bidder" />
-                  <Label htmlFor="bidder" className="text-sm">Bidder/Pet Store</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="breeder" id="breeder" />
-                  <Label htmlFor="breeder" className="text-sm">Breeder</Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
+          {/* Step 1: Basic Information */}
+          {currentStep === 0 && (
+            <div className="space-y-4 max-w-md mx-auto">
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Full Name</Label>
                 <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Create a password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  id="fullName"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="pr-10"
                 />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
               </div>
-              
-              {password && (
-                <div className="text-xs space-y-1">
-                  <p className="font-medium text-gray-700">Password requirements:</p>
-                  <ul className="space-y-1">
-                    <li className={`flex items-center ${password.length >= 8 ? 'text-green-600' : 'text-gray-500'}`}>
-                      <span className="mr-2">{password.length >= 8 ? '✓' : '•'}</span>
-                      At least 8 characters
-                    </li>
-                    <li className={`flex items-center ${/[A-Z]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                      <span className="mr-2">{/[A-Z]/.test(password) ? '✓' : '•'}</span>
-                      One uppercase letter
-                    </li>
-                    <li className={`flex items-center ${/[a-z]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                      <span className="mr-2">{/[a-z]/.test(password) ? '✓' : '•'}</span>
-                      One lowercase letter
-                    </li>
-                    <li className={`flex items-center ${/\d/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                      <span className="mr-2">{/\d/.test(password) ? '✓' : '•'}</span>
-                      One number
-                    </li>
-                    <li className={`flex items-center ${/[!@#$%^&*(),.?":{}|<>]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                      <span className="mr-2">{/[!@#$%^&*(),.?":{}|<>]/.test(password) ? '✓' : '•'}</span>
-                      One special character
-                    </li>
-                  </ul>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
                 </div>
+                
+                {password && (
+                  <div className="text-xs space-y-1">
+                    <p className="font-medium text-gray-700">Password requirements:</p>
+                    <ul className="space-y-1">
+                      <li className={`flex items-center ${password.length >= 8 ? 'text-green-600' : 'text-gray-500'}`}>
+                        <span className="mr-2">{password.length >= 8 ? '✓' : '•'}</span>
+                        At least 8 characters
+                      </li>
+                      <li className={`flex items-center ${/[A-Z]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
+                        <span className="mr-2">{/[A-Z]/.test(password) ? '✓' : '•'}</span>
+                        One uppercase letter
+                      </li>
+                      <li className={`flex items-center ${/[a-z]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
+                        <span className="mr-2">{/[a-z]/.test(password) ? '✓' : '•'}</span>
+                        One lowercase letter
+                      </li>
+                      <li className={`flex items-center ${/\d/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
+                        <span className="mr-2">{/\d/.test(password) ? '✓' : '•'}</span>
+                        One number
+                      </li>
+                      <li className={`flex items-center ${/[!@#$%^&*(),.?":{}|<>]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
+                        <span className="mr-2">{/[!@#$%^&*(),.?":{}|<>]/.test(password) ? '✓' : '•'}</span>
+                        One special character
+                      </li>
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+                
+                {confirmPassword && password !== confirmPassword && (
+                  <p className="text-xs text-red-600">Passwords do not match</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Account Type Selection */}
+          {currentStep === 1 && (
+            <div className="space-y-6">
+              <AccountTypeSelector
+                selectedType={accountType}
+                onSelectType={setAccountType}
+              />
+            </div>
+          )}
+
+          {/* Step 3: Verification Forms */}
+          {currentStep === 2 && accountType === 'bidder' && (
+            <BidderVerificationForm
+              data={bidderData}
+              onChange={setBidderData}
+            />
+          )}
+
+          {currentStep === 2 && accountType === 'breeder' && (
+            <BreederVerificationForm
+              data={breederData}
+              onChange={setBreederData}
+            />
+          )}
+
+          {/* Navigation Buttons */}
+          <div className="flex justify-between items-center mt-8 pt-6 border-t">
+            <div>
+              {currentStep > 0 && (
+                <Button
+                  variant="outline"
+                  onClick={handleBack}
+                  className="flex items-center"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back
+                </Button>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <div className="relative">
-                <Input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Confirm your password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  className="pr-10"
-                />
+            <div>
+              {!isLastStep ? (
                 <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  onClick={handleNext}
+                  className="bg-[#36A668] hover:bg-[#2d8f55] flex items-center"
                 >
-                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  Continue
+                  <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
-              </div>
-              
-              {confirmPassword && password !== confirmPassword && (
-                <p className="text-xs text-red-600">Passwords do not match</p>
+              ) : (
+                <Button
+                  onClick={handleSubmit}
+                  className="bg-[#36A668] hover:bg-[#2d8f55]"
+                  disabled={loading}
+                >
+                  {loading ? "Creating Account..." : "Create Account"}
+                </Button>
               )}
             </div>
+          </div>
 
-            <Button
-              type="submit"
-              className="w-full bg-green-600 hover:bg-green-700"
-              disabled={loading || passwordErrors.length > 0 || password !== confirmPassword}
-            >
-              {loading ? "Creating Account..." : "Create Account"}
-            </Button>
-
-            <div className="text-center text-sm text-gray-600">
-              Already have an account?{' '}
-              <Link to="/login" className="text-green-600 hover:text-green-700 font-medium">
-                Sign in
-              </Link>
-            </div>
-          </form>
+          <div className="text-center text-sm text-gray-600 mt-4">
+            Already have an account?{' '}
+            <Link to="/login" className="text-[#36A668] hover:text-[#2d8f55] font-medium">
+              Sign in
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

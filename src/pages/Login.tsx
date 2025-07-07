@@ -52,10 +52,10 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#36A668] to-[#2d8f55] flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-4">
-          <CardTitle className="text-2xl font-bold text-green-800">Welcome Back</CardTitle>
+          <CardTitle className="text-2xl font-bold text-[#36A668]">Welcome Back</CardTitle>
           <CardDescription className="text-gray-600">
             Sign in to your Bid & Breed account
           </CardDescription>
@@ -101,7 +101,7 @@ const Login = () => {
             <div className="text-right">
               <Link
                 to="/forgot-password"
-                className="text-sm text-green-600 hover:text-green-700 font-medium"
+                className="text-sm text-[#36A668] hover:text-[#2d8f55] font-medium"
               >
                 Forgot your password?
               </Link>
@@ -109,7 +109,7 @@ const Login = () => {
 
             <Button
               type="submit"
-              className="w-full bg-green-600 hover:bg-green-700"
+              className="w-full bg-[#36A668] hover:bg-[#2d8f55]"
               disabled={loading}
             >
               {loading ? "Signing in..." : "Sign In"}
@@ -117,7 +117,7 @@ const Login = () => {
 
             <div className="text-center text-sm text-gray-600">
               Don't have an account?{' '}
-              <Link to="/signup" className="text-green-600 hover:text-green-700 font-medium">
+              <Link to="/signup" className="text-[#36A668] hover:text-[#2d8f55] font-medium">
                 Sign up
               </Link>
             </div>

@@ -65,13 +65,13 @@ const ForgotPassword = () => {
 
   if (emailSent) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-[#36A668] to-[#2d8f55] flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center space-y-4">
             <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-              <CheckCircle className="w-6 h-6 text-green-600" />
+              <CheckCircle className="w-6 h-6 text-[#36A668]" />
             </div>
-            <CardTitle className="text-2xl font-bold text-green-800">Check Your Email</CardTitle>
+            <CardTitle className="text-2xl font-bold text-[#36A668]">Check Your Email</CardTitle>
             <CardDescription className="text-gray-600">
               We've sent password reset instructions to <strong>{email}</strong>
             </CardDescription>
@@ -111,13 +111,13 @@ const ForgotPassword = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#36A668] to-[#2d8f55] flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-4">
           <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-            <Mail className="w-6 h-6 text-green-600" />
+            <Mail className="w-6 h-6 text-[#36A668]" />
           </div>
-          <CardTitle className="text-2xl font-bold text-green-800">Forgot Password?</CardTitle>
+          <CardTitle className="text-2xl font-bold text-[#36A668]">Forgot Password?</CardTitle>
           <CardDescription className="text-gray-600">
             Enter your email address and we'll send you a link to reset your password.
           </CardDescription>
@@ -139,7 +139,7 @@ const ForgotPassword = () => {
 
             <Button
               type="submit"
-              className="w-full bg-green-600 hover:bg-green-700"
+              className="w-full bg-[#36A668] hover:bg-[#2d8f55]"
               disabled={loading}
             >
               {loading ? "Sending..." : "Send Reset Link"}
@@ -148,7 +148,7 @@ const ForgotPassword = () => {
             <div className="text-center">
               <Link
                 to="/login"
-                className="text-sm text-green-600 hover:text-green-700 font-medium inline-flex items-center"
+                className="text-sm text-[#36A668] hover:text-[#2d8f55] font-medium inline-flex items-center"
               >
                 <ArrowLeft className="w-4 h-4 mr-1" />
                 Back to Login

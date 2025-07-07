@@ -504,47 +504,89 @@ export type Database = {
         Row: {
           account_type: string | null
           address: string | null
+          banking_details: Json | null
           bio: string | null
+          breeding_license_number: string | null
+          business_address: string | null
+          business_name: string | null
+          business_registration_number: string | null
           city: string | null
           country: string | null
           created_at: string | null
           email: string | null
+          facility_address: string | null
           full_name: string | null
           id: string
+          insurance_policy_number: string | null
           phone: string | null
           profile_image_url: string | null
+          specialization: string[] | null
           state: string | null
+          submitted_at: string | null
+          tax_id: string | null
           updated_at: string | null
+          verification_notes: string | null
+          verification_status: string | null
+          verified_at: string | null
+          years_of_experience: number | null
         }
         Insert: {
           account_type?: string | null
           address?: string | null
+          banking_details?: Json | null
           bio?: string | null
+          breeding_license_number?: string | null
+          business_address?: string | null
+          business_name?: string | null
+          business_registration_number?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
           email?: string | null
+          facility_address?: string | null
           full_name?: string | null
           id: string
+          insurance_policy_number?: string | null
           phone?: string | null
           profile_image_url?: string | null
+          specialization?: string[] | null
           state?: string | null
+          submitted_at?: string | null
+          tax_id?: string | null
           updated_at?: string | null
+          verification_notes?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          years_of_experience?: number | null
         }
         Update: {
           account_type?: string | null
           address?: string | null
+          banking_details?: Json | null
           bio?: string | null
+          breeding_license_number?: string | null
+          business_address?: string | null
+          business_name?: string | null
+          business_registration_number?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
           email?: string | null
+          facility_address?: string | null
           full_name?: string | null
           id?: string
+          insurance_policy_number?: string | null
           phone?: string | null
           profile_image_url?: string | null
+          specialization?: string[] | null
           state?: string | null
+          submitted_at?: string | null
+          tax_id?: string | null
           updated_at?: string | null
+          verification_notes?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          years_of_experience?: number | null
         }
         Relationships: []
       }
@@ -667,6 +709,100 @@ export type Database = {
             foreignKeyName: "user_rewards_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_documents: {
+        Row: {
+          created_at: string | null
+          document_type: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          updated_at: string | null
+          upload_status: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          document_type: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          updated_at?: string | null
+          upload_status?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          document_type?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          updated_at?: string | null
+          upload_status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_documents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_requests: {
+        Row: {
+          account_type: string
+          admin_notes: string | null
+          created_at: string | null
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string | null
+          submitted_data: Json | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          account_type: string
+          admin_notes?: string | null
+          created_at?: string | null
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          submitted_data?: Json | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          account_type?: string
+          admin_notes?: string | null
+          created_at?: string | null
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          submitted_data?: Json | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
