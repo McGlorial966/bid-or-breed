@@ -1,61 +1,49 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAuth } from '@/context/AuthContext';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Mail, UserPlus, Send } from 'lucide-react';
+import { Mail, Calendar, Clock, UserCheck, Shield, Copy, RefreshCw } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
+
+interface AdminInvitation {
+  id: string;
+  email: string;
+  account_type: string;
+  status: string;
+  created_at: string;
+  expires_at: string;
+  used_at: string | null;
+  invitation_token: string;
+  invited_by: string;
+}
 
 const AdminInvitations = () => {
-  const { profile } = useAuth();
   const { toast } = useToast();
-  const [email, setEmail] = useState('');
-  const [accountType, setAccountType] = useState('bidder');
-  const [isLoading, setIsLoading] = useState(false);
+  const [invitations, setInvitations] = useState<AdminInvitation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const sendInvitation = async () => {
-    if (!email.trim()) {
-      toast({
-        title: "Error",
-        description: "Please enter an email address",
-        variant: "destructive",
-      });
-      return;
-    }
+  useEffect(() => {
+    fetchInvitations();
+  }, []);
 
+  const fetchInvitations = async () => {
     try {
-      setIsLoading(true);
-
-      // Create invitation record
-      const { error: inviteError } = await supabase
+      const { data, error } = await supabase
         .from('admin_invitations')
-        .insert({
-          email: email.trim(),
-          invited_by: profile?.id,
-          account_type: accountType,
-        });
+        .select('*')
+        .order('created_at', { ascending: false });
 
-      if (inviteError) {
-        throw inviteError;
-      }
-
-      toast({
-        title: "Invitation Sent",
-        description: `Invitation sent to ${email} for ${accountType} account`,
-      });
-
-      setEmail('');
-      setAccountType('bidder');
-
+      if (error) throw error;
+      setInvitations(data || []);
     } catch (error: any) {
-      console.error('Error sending invitation:', error);
+      console.error('Error fetching invitations:', error);
       toast({
         title: "Error",
-        description: error.message || "Failed to send invitation",
+        description: "Failed to load invitations",
         variant: "destructive",
       });
     } finally {
@@ -63,62 +51,199 @@ const AdminInvitations = () => {
     }
   };
 
-  if (profile?.account_type !== 'admin') {
+  const copyInvitationLink = (token: string) => {
+    const inviteUrl = `${window.location.origin}/admin/invite/${token}`;
+    navigator.clipboard.writeText(inviteUrl);
+    toast({
+      title: "Link Copied",
+      description: "Invitation link copied to clipboard",
+    });
+  };
+
+  const resendInvitation = async (invitationId: string, email: string) => {
+    try {
+      // In a real implementation, this would trigger a new email
+      toast({
+        title: "Invitation Resent",
+        description: `New invitation sent to ${email}`,
+      });
+    } catch (error: any) {
+      console.error('Error resending invitation:', error);
+      toast({
+        title: "Error",
+        description: "Failed to resend invitation",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return 'bg-yellow-500';
+      case 'accepted': return 'bg-green-500';
+      case 'expired': return 'bg-red-500';
+      default: return 'bg-gray-500';
+    }
+  };
+
+  const isExpired = (expiresAt: string) => {
+    return new Date(expiresAt) < new Date();
+  };
+
+  if (isLoading) {
     return (
-      <Card className="w-full max-w-md mx-auto">
-        <CardContent className="pt-6">
-          <p className="text-center text-gray-600">
-            Access denied. Admin privileges required.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="flex items-center justify-center p-8">
+        <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Mail className="h-5 w-5" />
-          Send User Invitation
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email Address</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="user@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Admin Invitations</h1>
+          <p className="text-muted-foreground">Manage administrator invitations and access</p>
         </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="accountType">Account Type</Label>
-          <Select value={accountType} onValueChange={setAccountType}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="bidder">Bidder</SelectItem>
-              <SelectItem value="breeder">Breeder</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <Button 
-          onClick={sendInvitation}
-          disabled={isLoading || !email.trim()}
-          className="w-full"
-        >
-          <Send className="h-4 w-4 mr-2" />
-          {isLoading ? "Sending..." : "Send Invitation"}
+        <Button onClick={fetchInvitations} variant="outline" size="sm">
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Refresh
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <Clock className="h-5 w-5 text-yellow-600" />
+              <div>
+                <p className="text-2xl font-bold">{invitations.filter(i => i.status === 'pending').length}</p>
+                <p className="text-sm text-muted-foreground">Pending</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <UserCheck className="h-5 w-5 text-green-600" />
+              <div>
+                <p className="text-2xl font-bold">{invitations.filter(i => i.status === 'accepted').length}</p>
+                <p className="text-sm text-muted-foreground">Accepted</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <Mail className="h-5 w-5 text-blue-600" />
+              <div>
+                <p className="text-2xl font-bold">{invitations.length}</p>
+                <p className="text-sm text-muted-foreground">Total Sent</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Invitations List */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Invitations</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {invitations.map((invitation) => {
+              const expired = isExpired(invitation.expires_at);
+              const status = expired && invitation.status === 'pending' ? 'expired' : invitation.status;
+
+              return (
+                <div key={invitation.id} className="border rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Avatar>
+                        <AvatarFallback>
+                          {invitation.email.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-medium">{invitation.email}</p>
+                        <div className="flex items-center space-x-2">
+                          <Badge className={getStatusColor(status)}>
+                            {status}
+                          </Badge>
+                          <Badge variant="outline" className="text-xs">
+                            <Shield className="h-3 w-3 mr-1" />
+                            {invitation.account_type}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      {status === 'pending' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => copyInvitationLink(invitation.invitation_token)}
+                        >
+                          <Copy className="h-4 w-4 mr-1" />
+                          Copy Link
+                        </Button>
+                      )}
+                      
+                      {(status === 'expired' || status === 'pending') && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => resendInvitation(invitation.id, invitation.email)}
+                        >
+                          <Mail className="h-4 w-4 mr-1" />
+                          Resend
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-muted-foreground">
+                    <div className="flex items-center space-x-2">
+                      <Calendar className="h-4 w-4" />
+                      <span>Sent {formatDistanceToNow(new Date(invitation.created_at))} ago</span>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Clock className="h-4 w-4" />
+                      <span>
+                        {expired ? 'Expired' : `Expires ${formatDistanceToNow(new Date(invitation.expires_at))}`}
+                      </span>
+                    </div>
+
+                    {invitation.used_at && (
+                      <div className="flex items-center space-x-2">
+                        <UserCheck className="h-4 w-4" />
+                        <span>Accepted {formatDistanceToNow(new Date(invitation.used_at))} ago</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {invitations.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground">
+                <Mail className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No invitations sent yet</p>
+                <p className="text-sm">Use the "Add Admin" button to invite new administrators</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

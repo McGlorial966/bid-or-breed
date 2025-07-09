@@ -21,9 +21,12 @@ import {
   Shield,
   ChevronDown,
   Menu,
-  Search
+  Search,
+  UserPlus,
+  Sparkles
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import AddAdminModal from './AddAdminModal';
 
 interface AdminHeaderProps {
   onMobileMenuToggle?: () => void;
@@ -73,8 +76,21 @@ const AdminHeader = ({ onMobileMenuToggle, showMobileMenuButton = false }: Admin
           </div>
         </div>
 
-        {/* Right side - Notifications and Profile */}
-        <div className="flex items-center space-x-4">
+        {/* Right side - Add Admin, Notifications and Profile */}
+        <div className="flex items-center space-x-3">
+          {/* Add Admin Button */}
+          <AddAdminModal>
+            <Button 
+              size="sm" 
+              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-sm hover:shadow-md transition-all duration-200 animate-fade-in"
+            >
+              <UserPlus className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Add Admin</span>
+              <span className="sm:hidden">Add</span>
+              <Sparkles className="h-3 w-3 ml-1 opacity-80" />
+            </Button>
+          </AddAdminModal>
+
           {/* Notifications */}
           <Button variant="ghost" size="sm" className="relative">
             <Bell className="h-5 w-5" />
