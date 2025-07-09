@@ -1,13 +1,13 @@
 
 import React from 'react';
-import ResponsiveLayout from '@/components/ResponsiveLayout';
+import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
 const AdminDashboardPage = () => {
   return (
-    <ResponsiveLayout>
+    <AdminLayout>
       <AdminDashboard />
-    </ResponsiveLayout>
+    </AdminLayout>
   );
 };
 
