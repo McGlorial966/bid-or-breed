@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { DollarSign, TrendingUp, Shield, AlertTriangle } from 'lucide-react';
+import EscrowWallet from './EscrowWallet';
 
 interface RevenueAccount {
   id: string;
@@ -190,39 +191,7 @@ const AdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="escrow" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Escrow Accounts</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {escrowAccounts.map((escrow) => (
-                  <div key={escrow.id} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <p className="font-semibold">${escrow.amount.toFixed(2)}</p>
-                      <p className="text-sm text-gray-600">
-                        Commission: ${escrow.commission_amount.toFixed(2)}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {escrow.item_type} • {new Date(escrow.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <Badge variant={getEscrowStatusVariant(escrow.status)}>
-                        {escrow.status}
-                      </Badge>
-                      <p className="text-xs text-gray-500 mt-1">
-                        ID: {escrow.transaction_id.slice(0, 8)}...
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                {escrowAccounts.length === 0 && (
-                  <p className="text-center text-gray-500 py-8">No escrow accounts yet</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <EscrowWallet />
         </TabsContent>
       </Tabs>
     </div>

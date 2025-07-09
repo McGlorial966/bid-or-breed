@@ -14,6 +14,7 @@ import {
   LogOut,
   FileText,
   Zap,
+  Wallet,
   X
 } from 'lucide-react';
 
@@ -31,6 +32,7 @@ const AdminSidebar = ({ isMobile = false, onClose }: AdminSidebarProps) => {
     { name: 'User Management', href: '/admin/users', icon: Users },
     { name: 'Invitations', href: '/admin/invitations', icon: UserPlus },
     { name: 'Trust & Safety', href: '/admin/trust', icon: Shield },
+    { name: 'Escrow Wallet', href: '/admin/escrow', icon: Wallet },
     { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
     { name: 'Reports', href: '/admin/reports', icon: FileText },
     { name: 'System', href: '/admin/system', icon: Zap },

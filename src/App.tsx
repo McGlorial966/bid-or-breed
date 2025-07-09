@@ -28,6 +28,7 @@ import AdminSettings from "./pages/AdminSettings";
 import AdminTrustCenter from "./pages/AdminTrustCenter";
 import BecomeAdmin from "./pages/BecomeAdmin";
 import Notifications from "./pages/Notifications";
+import EscrowManagement from "./pages/EscrowManagement";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -102,6 +103,11 @@ const App = () => (
               <Route path="/admin/trust" element={
                 <ProtectedRoute>
                   <AdminTrustCenter />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/escrow" element={
+                <ProtectedRoute>
+                  <EscrowManagement />
                 </ProtectedRoute>
               } />
               <Route path="/become-admin" element={
