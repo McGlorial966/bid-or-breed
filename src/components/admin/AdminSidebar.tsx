@@ -30,6 +30,7 @@ const AdminSidebar = ({ isMobile = false, onClose }: AdminSidebarProps) => {
     { name: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
     { name: 'User Management', href: '/admin/users', icon: Users },
     { name: 'Invitations', href: '/admin/invitations', icon: UserPlus },
+    { name: 'Trust & Safety', href: '/admin/trust', icon: Shield },
     { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
     { name: 'Reports', href: '/admin/reports', icon: FileText },
     { name: 'System', href: '/admin/system', icon: Zap },

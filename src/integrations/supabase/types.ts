@@ -50,6 +50,45 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_action_logs: {
+        Row: {
+          action_details: Json
+          action_type: string
+          admin_id: string
+          created_at: string
+          id: string
+          ip_address: string | null
+          target_id: string | null
+          target_table: string | null
+          target_user_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action_details: Json
+          action_type: string
+          admin_id: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          target_id?: string | null
+          target_table?: string | null
+          target_user_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action_details?: Json
+          action_type?: string
+          admin_id?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          target_id?: string | null
+          target_table?: string | null
+          target_user_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       admin_approval_requests: {
         Row: {
           approved_at: string | null
@@ -513,6 +552,71 @@ export type Database = {
           },
         ]
       }
+      complaints: {
+        Row: {
+          animal_id: string | null
+          assigned_admin_id: string | null
+          complainant_id: string
+          complaint_type: string
+          created_at: string
+          description: string
+          evidence_files: string[] | null
+          id: string
+          priority_level: string | null
+          resolution_notes: string | null
+          resolved_at: string | null
+          respondent_id: string
+          status: string | null
+          subject: string
+          transaction_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          animal_id?: string | null
+          assigned_admin_id?: string | null
+          complainant_id: string
+          complaint_type: string
+          created_at?: string
+          description: string
+          evidence_files?: string[] | null
+          id?: string
+          priority_level?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          respondent_id: string
+          status?: string | null
+          subject: string
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          animal_id?: string | null
+          assigned_admin_id?: string | null
+          complainant_id?: string
+          complaint_type?: string
+          created_at?: string
+          description?: string
+          evidence_files?: string[] | null
+          id?: string
+          priority_level?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          respondent_id?: string
+          status?: string | null
+          subject?: string
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "complaints_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exchange_rates: {
         Row: {
           base_currency: string
@@ -818,6 +922,71 @@ export type Database = {
         }
         Relationships: []
       }
+      ratings_reviews: {
+        Row: {
+          admin_approved: boolean | null
+          animal_id: string | null
+          breeder_response: string | null
+          breeder_response_date: string | null
+          created_at: string
+          flagged_inappropriate: boolean | null
+          id: string
+          is_anonymous: boolean | null
+          rating: number
+          review_content: string
+          review_title: string
+          reviewed_user_id: string
+          reviewer_id: string
+          transaction_id: string | null
+          updated_at: string
+          verified_purchase: boolean | null
+        }
+        Insert: {
+          admin_approved?: boolean | null
+          animal_id?: string | null
+          breeder_response?: string | null
+          breeder_response_date?: string | null
+          created_at?: string
+          flagged_inappropriate?: boolean | null
+          id?: string
+          is_anonymous?: boolean | null
+          rating: number
+          review_content: string
+          review_title: string
+          reviewed_user_id: string
+          reviewer_id: string
+          transaction_id?: string | null
+          updated_at?: string
+          verified_purchase?: boolean | null
+        }
+        Update: {
+          admin_approved?: boolean | null
+          animal_id?: string | null
+          breeder_response?: string | null
+          breeder_response_date?: string | null
+          created_at?: string
+          flagged_inappropriate?: boolean | null
+          id?: string
+          is_anonymous?: boolean | null
+          rating?: number
+          review_content?: string
+          review_title?: string
+          reviewed_user_id?: string
+          reviewer_id?: string
+          transaction_id?: string | null
+          updated_at?: string
+          verified_purchase?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ratings_reviews_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           amount: number | null
@@ -941,6 +1110,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_verification_status: {
+        Row: {
+          background_check_status: string | null
+          business_verified: boolean | null
+          created_at: string
+          email_verified: boolean | null
+          id: string
+          identity_verification_date: string | null
+          identity_verified: boolean | null
+          phone_verified: boolean | null
+          trust_score: number | null
+          updated_at: string
+          user_id: string
+          verification_level: string | null
+        }
+        Insert: {
+          background_check_status?: string | null
+          business_verified?: boolean | null
+          created_at?: string
+          email_verified?: boolean | null
+          id?: string
+          identity_verification_date?: string | null
+          identity_verified?: boolean | null
+          phone_verified?: boolean | null
+          trust_score?: number | null
+          updated_at?: string
+          user_id: string
+          verification_level?: string | null
+        }
+        Update: {
+          background_check_status?: string | null
+          business_verified?: boolean | null
+          created_at?: string
+          email_verified?: boolean | null
+          id?: string
+          identity_verification_date?: string | null
+          identity_verified?: boolean | null
+          phone_verified?: boolean | null
+          trust_score?: number | null
+          updated_at?: string
+          user_id?: string
+          verification_level?: string | null
+        }
+        Relationships: []
       }
       verification_documents: {
         Row: {
@@ -1079,7 +1293,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_average_rating: {
+        Args: { user_id_param: string }
+        Returns: number
+      }
+      get_user_review_count: {
+        Args: { user_id_param: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

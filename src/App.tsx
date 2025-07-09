@@ -25,6 +25,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminProfilePage from "./pages/AdminProfilePage";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminSettings from "./pages/AdminSettings";
+import AdminTrustCenter from "./pages/AdminTrustCenter";
 import BecomeAdmin from "./pages/BecomeAdmin";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
@@ -96,6 +97,11 @@ const App = () => (
               <Route path="/admin/settings" element={
                 <ProtectedRoute>
                   <AdminSettings />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/trust" element={
+                <ProtectedRoute>
+                  <AdminTrustCenter />
                 </ProtectedRoute>
               } />
               <Route path="/become-admin" element={
