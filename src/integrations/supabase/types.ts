@@ -331,6 +331,142 @@ export type Database = {
           },
         ]
       }
+      auctions: {
+        Row: {
+          animal_id: string
+          bid_increment: number
+          created_at: string
+          current_bid: number
+          end_time: string
+          id: string
+          reserve_price: number | null
+          seller_id: string
+          start_time: string
+          starting_price: number
+          status: string
+          updated_at: string
+          winner_id: string | null
+        }
+        Insert: {
+          animal_id: string
+          bid_increment?: number
+          created_at?: string
+          current_bid?: number
+          end_time: string
+          id?: string
+          reserve_price?: number | null
+          seller_id: string
+          start_time: string
+          starting_price: number
+          status?: string
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Update: {
+          animal_id?: string
+          bid_increment?: number
+          created_at?: string
+          current_bid?: number
+          end_time?: string
+          id?: string
+          reserve_price?: number | null
+          seller_id?: string
+          start_time?: string
+          starting_price?: number
+          status?: string
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auctions_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bids: {
+        Row: {
+          amount: number
+          auction_id: string
+          auto_bid_limit: number | null
+          bidder_id: string
+          created_at: string
+          id: string
+          is_auto_bid: boolean | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          auction_id: string
+          auto_bid_limit?: number | null
+          bidder_id: string
+          created_at?: string
+          id?: string
+          is_auto_bid?: boolean | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          auction_id?: string
+          auto_bid_limit?: number | null
+          bidder_id?: string
+          created_at?: string
+          id?: string
+          is_auto_bid?: boolean | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bids_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      breeding_forums: {
+        Row: {
+          breed_focus: string | null
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          is_private: boolean | null
+          member_count: number | null
+          moderator_ids: string[] | null
+          name: string
+          post_count: number | null
+        }
+        Insert: {
+          breed_focus?: string | null
+          created_at?: string
+          created_by: string
+          description: string
+          id?: string
+          is_private?: boolean | null
+          member_count?: number | null
+          moderator_ids?: string[] | null
+          name: string
+          post_count?: number | null
+        }
+        Update: {
+          breed_focus?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          is_private?: boolean | null
+          member_count?: number | null
+          moderator_ids?: string[] | null
+          name?: string
+          post_count?: number | null
+        }
+        Relationships: []
+      }
       business_profiles: {
         Row: {
           available_breeds: string[] | null
@@ -552,6 +688,129 @@ export type Database = {
           },
         ]
       }
+      community_comments: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+          likes_count: number | null
+          parent_comment_id: string | null
+          post_id: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string
+          id?: string
+          likes_count?: number | null
+          parent_comment_id?: string | null
+          post_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          likes_count?: number | null
+          parent_comment_id?: string | null
+          post_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_comments_parent_comment_id_fkey"
+            columns: ["parent_comment_id"]
+            isOneToOne: false
+            referencedRelation: "community_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_likes: {
+        Row: {
+          created_at: string
+          id: string
+          target_id: string
+          target_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          target_id: string
+          target_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          target_id?: string
+          target_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      community_posts: {
+        Row: {
+          author_id: string
+          category: string
+          comments_count: number | null
+          content: string
+          created_at: string
+          id: string
+          images: string[] | null
+          is_featured: boolean | null
+          is_pinned: boolean | null
+          likes_count: number | null
+          status: string
+          tags: string[] | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          category: string
+          comments_count?: number | null
+          content: string
+          created_at?: string
+          id?: string
+          images?: string[] | null
+          is_featured?: boolean | null
+          is_pinned?: boolean | null
+          likes_count?: number | null
+          status?: string
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          category?: string
+          comments_count?: number | null
+          content?: string
+          created_at?: string
+          id?: string
+          images?: string[] | null
+          is_featured?: boolean | null
+          is_pinned?: boolean | null
+          likes_count?: number | null
+          status?: string
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       complaints: {
         Row: {
           animal_id: string | null
@@ -617,6 +876,145 @@ export type Database = {
           },
         ]
       }
+      digital_pet_passports: {
+        Row: {
+          animal_id: string
+          birth_date: string | null
+          breed_registry_number: string | null
+          created_at: string
+          current_owner_id: string
+          genetic_lineage: Json | null
+          id: string
+          microchip_number: string | null
+          passport_number: string
+          updated_at: string
+        }
+        Insert: {
+          animal_id: string
+          birth_date?: string | null
+          breed_registry_number?: string | null
+          created_at?: string
+          current_owner_id: string
+          genetic_lineage?: Json | null
+          id?: string
+          microchip_number?: string | null
+          passport_number?: string
+          updated_at?: string
+        }
+        Update: {
+          animal_id?: string
+          birth_date?: string | null
+          breed_registry_number?: string | null
+          created_at?: string
+          current_owner_id?: string
+          genetic_lineage?: Json | null
+          id?: string
+          microchip_number?: string | null
+          passport_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_pet_passports_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escrow_accounts: {
+        Row: {
+          amount: number
+          auto_release_at: string | null
+          buyer_id: string
+          commission_amount: number
+          created_at: string
+          delivery_confirmed_at: string | null
+          delivery_expected_at: string | null
+          funded_at: string | null
+          id: string
+          item_id: string | null
+          item_type: string
+          seller_id: string
+          status: string
+          transaction_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          auto_release_at?: string | null
+          buyer_id: string
+          commission_amount: number
+          created_at?: string
+          delivery_confirmed_at?: string | null
+          delivery_expected_at?: string | null
+          funded_at?: string | null
+          id?: string
+          item_id?: string | null
+          item_type?: string
+          seller_id: string
+          status?: string
+          transaction_id?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          auto_release_at?: string | null
+          buyer_id?: string
+          commission_amount?: number
+          created_at?: string
+          delivery_confirmed_at?: string | null
+          delivery_expected_at?: string | null
+          funded_at?: string | null
+          id?: string
+          item_id?: string | null
+          item_type?: string
+          seller_id?: string
+          status?: string
+          transaction_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      escrow_confirmations: {
+        Row: {
+          confirmation_message: string
+          confirmation_type: string
+          confirmed_by: string
+          created_at: string
+          escrow_id: string
+          id: string
+          proof_data: Json | null
+        }
+        Insert: {
+          confirmation_message: string
+          confirmation_type: string
+          confirmed_by: string
+          created_at?: string
+          escrow_id: string
+          id?: string
+          proof_data?: Json | null
+        }
+        Update: {
+          confirmation_message?: string
+          confirmation_type?: string
+          confirmed_by?: string
+          created_at?: string
+          escrow_id?: string
+          id?: string
+          proof_data?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escrow_confirmations_escrow_id_fkey"
+            columns: ["escrow_id"]
+            isOneToOne: false
+            referencedRelation: "escrow_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exchange_rates: {
         Row: {
           base_currency: string
@@ -640,6 +1038,38 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      forum_memberships: {
+        Row: {
+          forum_id: string
+          id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          forum_id: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          forum_id?: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_memberships_forum_id_fkey"
+            columns: ["forum_id"]
+            isOneToOne: false
+            referencedRelation: "breeding_forums"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       image_searches: {
         Row: {
@@ -828,6 +1258,94 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      pet_health_records: {
+        Row: {
+          attachments: string[] | null
+          clinic_name: string | null
+          created_at: string
+          description: string
+          id: string
+          passport_id: string
+          record_date: string
+          record_type: string
+          verified_by_vet: boolean | null
+          veterinarian_name: string | null
+        }
+        Insert: {
+          attachments?: string[] | null
+          clinic_name?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          passport_id: string
+          record_date: string
+          record_type: string
+          verified_by_vet?: boolean | null
+          veterinarian_name?: string | null
+        }
+        Update: {
+          attachments?: string[] | null
+          clinic_name?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          passport_id?: string
+          record_date?: string
+          record_type?: string
+          verified_by_vet?: boolean | null
+          veterinarian_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_health_records_passport_id_fkey"
+            columns: ["passport_id"]
+            isOneToOne: false
+            referencedRelation: "digital_pet_passports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_ownership_history: {
+        Row: {
+          id: string
+          new_owner_id: string
+          passport_id: string
+          previous_owner_id: string | null
+          sale_price: number | null
+          transfer_date: string
+          transfer_reason: string | null
+          verified_transfer: boolean | null
+        }
+        Insert: {
+          id?: string
+          new_owner_id: string
+          passport_id: string
+          previous_owner_id?: string | null
+          sale_price?: number | null
+          transfer_date?: string
+          transfer_reason?: string | null
+          verified_transfer?: boolean | null
+        }
+        Update: {
+          id?: string
+          new_owner_id?: string
+          passport_id?: string
+          previous_owner_id?: string | null
+          sale_price?: number | null
+          transfer_date?: string
+          transfer_reason?: string | null
+          verified_transfer?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_ownership_history_passport_id_fkey"
+            columns: ["passport_id"]
+            isOneToOne: false
+            referencedRelation: "digital_pet_passports"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
