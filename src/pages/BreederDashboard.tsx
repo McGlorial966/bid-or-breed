@@ -17,6 +17,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import PayPalSubscriptionButton from '@/components/PayPalSubscriptionButton';
+import CommissionCalculator from '@/components/CommissionCalculator';
 
 const BreederDashboard = () => {
   const navigate = useNavigate();
@@ -315,6 +317,12 @@ const BreederDashboard = () => {
               </Card>
             </TabsContent>
           </Tabs>
+          
+          {/* PayPal Subscription and Commission Calculator */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+            <PayPalSubscriptionButton />
+            <CommissionCalculator />
+          </div>
         </div>
       </section>
 

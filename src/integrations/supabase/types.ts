@@ -1674,6 +1674,50 @@ export type Database = {
         }
         Relationships: []
       }
+      user_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          currency: string
+          id: string
+          subscription_expires_at: string | null
+          subscription_status: string | null
+          total_commission_paid: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          subscription_expires_at?: string | null
+          subscription_status?: string | null
+          total_commission_paid?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          subscription_expires_at?: string | null
+          subscription_status?: string | null
+          total_commission_paid?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       verification_documents: {
         Row: {
           created_at: string | null
@@ -1768,6 +1812,73 @@ export type Database = {
           },
         ]
       }
+      wallet_audit_logs: {
+        Row: {
+          action_type: string
+          amount: number
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          metadata: Json | null
+          new_balance: number
+          previous_balance: number
+          transaction_reference: string | null
+          user_id: string
+          wallet_id: string
+        }
+        Insert: {
+          action_type: string
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          new_balance: number
+          previous_balance: number
+          transaction_reference?: string | null
+          user_id: string
+          wallet_id: string
+        }
+        Update: {
+          action_type?: string
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          new_balance?: number
+          previous_balance?: number
+          transaction_reference?: string | null
+          user_id?: string
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_audit_logs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_audit_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_audit_logs_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "user_wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_transactions: {
         Row: {
           amount: number
@@ -1818,6 +1929,21 @@ export type Database = {
       get_user_review_count: {
         Args: { user_id_param: string }
         Returns: number
+      }
+      log_wallet_transaction: {
+        Args: {
+          p_user_id: string
+          p_wallet_id: string
+          p_action_type: string
+          p_amount: number
+          p_previous_balance: number
+          p_new_balance: number
+          p_description?: string
+          p_transaction_reference?: string
+          p_created_by?: string
+          p_metadata?: Json
+        }
+        Returns: string
       }
     }
     Enums: {

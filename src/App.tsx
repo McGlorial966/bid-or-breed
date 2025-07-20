@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +11,7 @@ import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Animals from "./pages/Animals";
+import AnimalDetails from "./pages/AnimalDetails";
 import Auctions from "./pages/Auctions";
 import AuctionDetails from "./pages/AuctionDetails";
 import Breeders from "./pages/Breeders";
@@ -55,6 +55,7 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password/:token" element={<ResetPassword />} />
               <Route path="/animals" element={<Animals />} />
+              <Route path="/animals/:id" element={<AnimalDetails />} />
               <Route path="/auctions" element={<Auctions />} />
               <Route path="/auctions/:id" element={<AuctionDetails />} />
               <Route path="/breeders" element={<Breeders />} />

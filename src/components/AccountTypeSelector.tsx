@@ -5,6 +5,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { type AccountType } from '@/context/AuthContext';
 import { Users, Gavel, Heart, Shield } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 interface AccountTypeSelectorProps {
   selectedType: AccountType;
@@ -12,6 +13,7 @@ interface AccountTypeSelectorProps {
 }
 
 const AccountTypeSelector = ({ selectedType, onSelectType }: AccountTypeSelectorProps) => {
+  const { profile } = useAuth();
   const accountTypes = [
     {
       id: 'general_user' as AccountType,
@@ -51,7 +53,9 @@ const AccountTypeSelector = ({ selectedType, onSelectType }: AccountTypeSelector
       </div>
 
       <RadioGroup value={selectedType} onValueChange={onSelectType} className="space-y-4">
-        {accountTypes.map((type) => {
+        {accountTypes.filter(type => 
+          type.id !== 'admin' || profile?.email === 'mcgthegreat@gmail.com'
+        ).map((type) => {
           const Icon = type.icon;
           return (
             <div key={type.id} className="relative">

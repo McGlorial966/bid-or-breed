@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Wallet, Plus, ArrowUpRight, ArrowDownLeft, CreditCard, History, ChevronDown } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Wallet, Plus, ArrowUpRight, ArrowDownLeft, CreditCard, History, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +11,7 @@ import AddFundsModal from './AddFundsModal';
 import CurrencySelector from './CurrencySelector';
 
 interface WalletData {
+  id: string;
   balance: number;
   currency: string;
   subscription_status?: string;
@@ -36,25 +37,91 @@ const DigitalWallet = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddFundsModalOpen, setIsAddFundsModalOpen] = useState(false);
+  const [isBalanceObfuscated, setIsBalanceObfuscated] = useState(false);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   useEffect(() => {
     if (user) {
       fetchWalletData();
       fetchTransactions();
+      setupRealtimeSubscription();
     }
   }, [user]);
 
+  // Hash protection system - generate 6-character hash
+  const generateObfuscationHash = useCallback(() => {
+    const digits = '0123456789';
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const special = '$@#%&*';
+    
+    return `${digits[Math.floor(Math.random() * 10)]}${digits[Math.floor(Math.random() * 10)]}${letters[Math.floor(Math.random() * 26)]}${letters[Math.floor(Math.random() * 26)]}${special[Math.floor(Math.random() * 6)]}${digits[Math.floor(Math.random() * 10)]}`;
+  }, []);
+
+  // Handle # key press for hash protection
+  useEffect(() => {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (event.key === '#') {
+        setIsBalanceObfuscated(prev => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, []);
+
+  // Setup realtime subscription for wallet updates
+  const setupRealtimeSubscription = useCallback(() => {
+    if (!user?.id) return;
+
+    const channel = supabase
+      .channel('wallet-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'user_wallets',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          if (payload.new) {
+            setWallet(payload.new as WalletData);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'wallet_transactions',
+          filter: `user_id=eq.${user.id}`
+        },
+        () => {
+          fetchTransactions();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
+
   const fetchWalletData = async () => {
     try {
-      // For now, we'll use mock data since user_wallets table doesn't exist yet
-      const mockWalletData = {
-        balance: 1500.50,
-        currency: profile?.preferred_currency || 'USD',
-        subscription_status: 'active',
-        total_commission_paid: 250.00
-      };
-      
-      setWallet(mockWalletData);
+      const { data, error } = await supabase
+        .from('user_wallets')
+        .select('*')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (error) {
+        console.error('Error fetching wallet:', error);
+        return;
+      }
+
+      setWallet(data);
     } catch (error) {
       console.error('Error fetching wallet:', error);
     } finally {
@@ -83,24 +150,137 @@ const DigitalWallet = () => {
   };
 
   const handleAddFundsSuccess = async (amount: number) => {
-    if (wallet) {
-      setWallet({
-        ...wallet,
-        balance: wallet.balance + amount
-      });
+    if (wallet && user) {
+      try {
+        const previousBalance = wallet.balance;
+        const newBalance = previousBalance + amount;
+
+        // Update wallet balance
+        const { error: walletError } = await supabase
+          .from('user_wallets')
+          .update({ balance: newBalance })
+          .eq('id', wallet.id);
+
+        if (walletError) throw walletError;
+
+        // Log the transaction
+        await supabase.rpc('log_wallet_transaction', {
+          p_user_id: user.id,
+          p_wallet_id: wallet.id,
+          p_action_type: 'deposit',
+          p_amount: amount,
+          p_previous_balance: previousBalance,
+          p_new_balance: newBalance,
+          p_description: 'Card Payment - Funds Added',
+          p_transaction_reference: `DEPOSIT-${Date.now()}`,
+          p_created_by: user.id
+        });
+
+        // Insert transaction record
+        await supabase
+          .from('wallet_transactions')
+          .insert({
+            user_id: user.id,
+            type: 'deposit',
+            amount: amount,
+            description: 'Card Payment - Funds Added',
+            status: 'completed'
+          });
+
+        toast({
+          title: "Funds Added Successfully",
+          description: `$${amount.toFixed(2)} has been added to your wallet.`,
+        });
+
+      } catch (error) {
+        console.error('Error adding funds:', error);
+        toast({
+          title: "Error",
+          description: "Failed to add funds. Please try again.",
+          variant: "destructive"
+        });
+      }
     }
     
-    const newTransaction: Transaction = {
-      id: Date.now().toString(),
-      type: 'deposit',
-      amount: amount,
-      description: 'Card Payment - Funds Added',
-      status: 'completed',
-      created_at: new Date().toISOString()
-    };
-    
-    setTransactions(prev => [newTransaction, ...prev]);
     setIsAddFundsModalOpen(false);
+  };
+
+  const handleWithdraw = async () => {
+    if (!wallet || !user) return;
+
+    const amount = parseFloat(prompt('Enter withdrawal amount:') || '0');
+    
+    if (amount <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid withdrawal amount.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (amount > wallet.balance) {
+      toast({
+        title: "Insufficient Funds",
+        description: "You don't have enough balance for this withdrawal.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsWithdrawing(true);
+
+    try {
+      const previousBalance = wallet.balance;
+      const newBalance = previousBalance - amount;
+
+      // Update wallet balance
+      const { error: walletError } = await supabase
+        .from('user_wallets')
+        .update({ balance: newBalance })
+        .eq('id', wallet.id);
+
+      if (walletError) throw walletError;
+
+      // Log the transaction
+      await supabase.rpc('log_wallet_transaction', {
+        p_user_id: user.id,
+        p_wallet_id: wallet.id,
+        p_action_type: 'withdrawal',
+        p_amount: amount,
+        p_previous_balance: previousBalance,
+        p_new_balance: newBalance,
+        p_description: 'Withdrawal to Bank Account',
+        p_transaction_reference: `WITHDRAW-${Date.now()}`,
+        p_created_by: user.id
+      });
+
+      // Insert transaction record
+      await supabase
+        .from('wallet_transactions')
+        .insert({
+          user_id: user.id,
+          type: 'withdrawal',
+          amount: amount,
+          description: 'Withdrawal to Bank Account',
+          status: 'completed'
+        });
+
+      toast({
+        title: "Withdrawal Successful",
+        description: `$${amount.toFixed(2)} has been withdrawn from your wallet.`,
+      });
+
+    } catch (error) {
+      console.error('Error withdrawing funds:', error);
+      toast({
+        title: "Withdrawal Failed",
+        description: "Failed to process withdrawal. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsWithdrawing(false);
+    }
   };
 
   const getTransactionIcon = (type: string) => {
@@ -166,17 +346,32 @@ const DigitalWallet = () => {
           <div className="flex items-center justify-between">
             <div className="flex-1">
               <p className="text-green-100 text-sm">Available Balance</p>
-              <div className="text-3xl font-bold">
-                <CurrencySelector 
-                  amount={wallet?.balance || 0}
-                  onCurrencyChange={(currency) => {
-                    if (wallet) {
-                      setWallet({ ...wallet, currency });
-                    }
-                  }}
-                />
+              <div className="text-3xl font-bold flex items-center gap-2">
+                {isBalanceObfuscated ? (
+                  <span className="font-mono tracking-wider">
+                    {generateObfuscationHash()}
+                  </span>
+                ) : (
+                  <CurrencySelector 
+                    amount={wallet?.balance || 0}
+                    onCurrencyChange={(currency) => {
+                      if (wallet) {
+                        setWallet({ ...wallet, currency });
+                      }
+                    }}
+                  />
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-green-200 hover:bg-green-600 h-8 w-8"
+                  onClick={() => setIsBalanceObfuscated(!isBalanceObfuscated)}
+                >
+                  {isBalanceObfuscated ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </Button>
               </div>
               <p className="text-green-100 text-sm">{wallet?.currency || 'USD'}</p>
+              <p className="text-green-200 text-xs">Press # to toggle balance visibility</p>
             </div>
             <div className="flex items-center gap-2">
               <Wallet className="h-8 w-8 text-green-200" />
@@ -242,9 +437,14 @@ const DigitalWallet = () => {
           <Plus className="h-4 w-4" />
           Add Funds
         </Button>
-        <Button variant="outline" className="flex items-center gap-2">
+        <Button 
+          variant="outline" 
+          className="flex items-center gap-2"
+          onClick={handleWithdraw}
+          disabled={isWithdrawing || !wallet || wallet.balance <= 0}
+        >
           <CreditCard className="h-4 w-4" />
-          Withdraw
+          {isWithdrawing ? 'Processing...' : 'Withdraw'}
         </Button>
       </div>
 
