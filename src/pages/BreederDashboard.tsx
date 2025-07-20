@@ -8,17 +8,16 @@ import InquiriesModal from '@/components/InquiriesModal';
 import ManageListingModal from '@/components/ManageListingModal';
 import DocumentUploadModal from '@/components/DocumentUploadModal';
 import CreateBusinessProfileModal from '@/components/CreateBusinessProfileModal';
+import CommissionCalculatorModal from '@/components/CommissionCalculatorModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building } from 'lucide-react';
+import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building, Calculator } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import PayPalSubscriptionButton from '@/components/PayPalSubscriptionButton';
-import CommissionCalculator from '@/components/CommissionCalculator';
 
 const BreederDashboard = () => {
   const navigate = useNavigate();
@@ -55,6 +54,7 @@ const BreederDashboard = () => {
   const [showManageListing, setShowManageListing] = useState(false);
   const [showDocumentUpload, setShowDocumentUpload] = useState(false);
   const [showCreateBusiness, setShowCreateBusiness] = useState(false);
+  const [showCommissionCalculator, setShowCommissionCalculator] = useState(false);
   const [selectedAnimalId, setSelectedAnimalId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -239,10 +239,10 @@ const BreederDashboard = () => {
               <Button 
                 variant="outline" 
                 className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
-                onClick={() => setShowCreateBusiness(true)}
+                onClick={() => setShowCommissionCalculator(true)}
               >
-                <Building className="h-5 w-5" />
-                <span className="text-xs">Business</span>
+                <Calculator className="h-5 w-5" />
+                <span className="text-xs">Calculator</span>
               </Button>
             </div>
           </div>
@@ -317,12 +317,6 @@ const BreederDashboard = () => {
               </Card>
             </TabsContent>
           </Tabs>
-          
-          {/* PayPal Subscription and Commission Calculator */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
-            <PayPalSubscriptionButton />
-            <CommissionCalculator />
-          </div>
         </div>
       </section>
 
@@ -341,6 +335,10 @@ const BreederDashboard = () => {
         onClose={() => setShowCreateBusiness(false)}
         businessType="breeder"
         onSuccess={handleBusinessProfileSuccess}
+      />
+      <CommissionCalculatorModal
+        isOpen={showCommissionCalculator}
+        onClose={() => setShowCommissionCalculator(false)}
       />
       {selectedAnimalId && (
         <ManageListingModal
