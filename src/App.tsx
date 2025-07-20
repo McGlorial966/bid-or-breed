@@ -4,6 +4,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
+import { TutorialProvider } from "@/components/TutorialProvider";
+import AppTutorial from "@/components/AppTutorial";
+import { useTutorial } from "@/components/TutorialProvider";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
@@ -40,6 +43,107 @@ const SessionManager = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const AppWithTutorial = () => {
+  const { showTutorial, completeTutorial, skipTutorial } = useTutorial();
+  
+  return (
+    <>
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/animals" element={<Animals />} />
+        <Route path="/animals/:id" element={<AnimalDetails />} />
+        <Route path="/auctions" element={<Auctions />} />
+        <Route path="/auctions/:id" element={<AuctionDetails />} />
+        <Route path="/breeders" element={<Breeders />} />
+        <Route path="/community" element={<Community />} />
+        <Route path="/profile" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/dashboard/breeder" element={
+          <ProtectedRoute>
+            <BreederDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/dashboard/bidder" element={
+          <ProtectedRoute>
+            <BidderDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/dashboard/admin" element={
+          <ProtectedRoute>
+            <AdminDashboard />
+          </ProtectedRoute>
+        } />
+        {/* New Admin Routes */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/users" element={
+          <ProtectedRoute>
+            <AdminUsers />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/profile" element={
+          <ProtectedRoute>
+            <AdminProfilePage />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/analytics" element={
+          <ProtectedRoute>
+            <AdminAnalytics />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/settings" element={
+          <ProtectedRoute>
+            <AdminSettings />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/trust" element={
+          <ProtectedRoute>
+            <AdminTrustCenter />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/escrow" element={
+          <ProtectedRoute>
+            <EscrowManagement />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/invitations" element={
+          <ProtectedRoute>
+            <AdminInvitations />
+          </ProtectedRoute>
+        } />
+        <Route path="/become-admin" element={
+          <ProtectedRoute>
+            <BecomeAdmin />
+          </ProtectedRoute>
+        } />
+        <Route path="/settings" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/notifications" element={
+          <ProtectedRoute>
+            <Notifications />
+          </ProtectedRoute>
+        } />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      
+      <AppTutorial 
+        isOpen={showTutorial}
+        onComplete={completeTutorial}
+        onSkip={skipTutorial}
+      />
+    </>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -47,94 +151,11 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <SessionManager>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password/:token" element={<ResetPassword />} />
-              <Route path="/animals" element={<Animals />} />
-              <Route path="/animals/:id" element={<AnimalDetails />} />
-              <Route path="/auctions" element={<Auctions />} />
-              <Route path="/auctions/:id" element={<AuctionDetails />} />
-              <Route path="/breeders" element={<Breeders />} />
-              <Route path="/community" element={<Community />} />
-              <Route path="/profile" element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              } />
-              <Route path="/dashboard/breeder" element={
-                <ProtectedRoute>
-                  <BreederDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/dashboard/bidder" element={
-                <ProtectedRoute>
-                  <BidderDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/dashboard/admin" element={
-                <ProtectedRoute>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              } />
-              {/* New Admin Routes */}
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin/users" element={
-                <ProtectedRoute>
-                  <AdminUsers />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/profile" element={
-                <ProtectedRoute>
-                  <AdminProfilePage />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/analytics" element={
-                <ProtectedRoute>
-                  <AdminAnalytics />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/settings" element={
-                <ProtectedRoute>
-                  <AdminSettings />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/trust" element={
-                <ProtectedRoute>
-                  <AdminTrustCenter />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/escrow" element={
-                <ProtectedRoute>
-                  <EscrowManagement />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/invitations" element={
-                <ProtectedRoute>
-                  <AdminInvitations />
-                </ProtectedRoute>
-              } />
-              <Route path="/become-admin" element={
-                <ProtectedRoute>
-                  <BecomeAdmin />
-                </ProtectedRoute>
-              } />
-              <Route path="/settings" element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              } />
-              <Route path="/notifications" element={
-                <ProtectedRoute>
-                  <Notifications />
-                </ProtectedRoute>
-              } />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </SessionManager>
+          <TutorialProvider>
+            <SessionManager>
+              <AppWithTutorial />
+            </SessionManager>
+          </TutorialProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

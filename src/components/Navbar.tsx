@@ -5,6 +5,7 @@ import { Menu, X, Search, Bell, User, LogOut, Crown, Briefcase, Settings, Shield
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
+import TutorialTrigger from './TutorialTrigger';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -108,6 +109,7 @@ const Navbar = () => {
             <button className="text-bidbreed-dark-text hover:text-bidbreed-purple">
               <Bell size={20} />
             </button>
+            {isAuthenticated && <TutorialTrigger />}
             
             {isAuthenticated ? (
               <DropdownMenu>
