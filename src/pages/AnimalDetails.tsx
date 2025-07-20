@@ -8,8 +8,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import ScheduleModal from '@/components/ScheduleModal';
-import InquiriesModal from '@/components/InquiriesModal';
+// Temporarily commenting out modals to fix import error
+// import ScheduleModal from '@/components/ScheduleModal';
+// import InquiriesModal from '@/components/InquiriesModal';
 
 interface Animal {
   id: string;
@@ -343,7 +344,8 @@ const AnimalDetails = () => {
         </div>
       </div>
 
-      {/* Modals */}
+      {/* Modals temporarily disabled to fix import error */}
+      {/*
       {animal && breeder && (
         <>
           <ScheduleModal
@@ -356,6 +358,7 @@ const AnimalDetails = () => {
           />
         </>
       )}
+      */}
     </div>
   );
 };
