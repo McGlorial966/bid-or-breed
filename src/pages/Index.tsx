@@ -109,6 +109,10 @@ const Index = () => {
             ))}
           </div>
         </section>
+        
+        <div className="text-center text-sm text-muted-foreground py-4">
+          Bid and Breed - v1.4.5
+        </div>
       </div>
     </ResponsiveLayout>
   );
