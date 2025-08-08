@@ -17,7 +17,7 @@ const SplashScreen = ({ isVisible, onComplete }: SplashScreenProps) => {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
-          className="fixed inset-0 flex flex-col items-center justify-center bg-bidbreed-purple z-50"
+          className="fixed inset-0 flex flex-col items-center justify-center bg-bidbreed-purple z-[9999]"
         >
           <div className="text-center">
             <motion.div 

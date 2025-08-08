@@ -9,7 +9,6 @@ import AppTutorial from "@/components/AppTutorial";
 import { useTutorial } from "@/components/TutorialProvider";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import SplashScreen from "@/components/SplashScreen";
-import PawCursor from "@/components/PawCursor";
 import { useSplashScreen } from "@/hooks/useSplashScreen";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
@@ -53,7 +52,6 @@ const AppWithTutorial = () => {
   return (
     <>
       <SplashScreen isVisible={showSplash} />
-      <PawCursor />
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/login" element={<Login />} />
