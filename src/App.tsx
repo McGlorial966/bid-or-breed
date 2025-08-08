@@ -8,6 +8,9 @@ import { TutorialProvider } from "@/components/TutorialProvider";
 import AppTutorial from "@/components/AppTutorial";
 import { useTutorial } from "@/components/TutorialProvider";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
+import SplashScreen from "@/components/SplashScreen";
+import PawCursor from "@/components/PawCursor";
+import { useSplashScreen } from "@/hooks/useSplashScreen";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -45,9 +48,12 @@ const SessionManager = ({ children }: { children: React.ReactNode }) => {
 
 const AppWithTutorial = () => {
   const { showTutorial, completeTutorial, skipTutorial } = useTutorial();
+  const { showSplash } = useSplashScreen();
   
   return (
     <>
+      <SplashScreen isVisible={showSplash} />
+      <PawCursor />
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/login" element={<Login />} />
