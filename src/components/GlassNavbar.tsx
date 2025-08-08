@@ -4,6 +4,7 @@ import { Search, Camera, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import PictureSearch from './PictureSearch';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 
 interface GlassNavbarProps {
   onSearch?: (query: string) => void;
@@ -11,6 +12,7 @@ interface GlassNavbarProps {
 }
 
 const GlassNavbar = ({ onSearch, showSearch = true }: GlassNavbarProps) => {
+  const { requireAuth } = useAuthGuard();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,7 +73,7 @@ const GlassNavbar = ({ onSearch, showSearch = true }: GlassNavbarProps) => {
                   type="button"
                   variant="outline"
                   size="icon"
-                  onClick={() => setShowPictureSearch(true)}
+                  onClick={() => requireAuth(() => setShowPictureSearch(true), "use picture search")}
                   className="bg-white/60 border-bidbreed-purple/20 hover:bg-bidbreed-purple hover:text-white hover:border-bidbreed-purple transition-all duration-200 rounded-xl"
                 >
                   <Camera className="h-4 w-4" />

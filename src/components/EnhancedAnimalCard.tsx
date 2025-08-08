@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Heart, Eye, MapPin, Clock, Award } from 'lucide-react';
 import AnimalDetailsModal from './AnimalDetailsModal';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 
 interface Animal {
   id: string;
@@ -38,6 +39,7 @@ const EnhancedAnimalCard: React.FC<EnhancedAnimalCardProps> = ({
   onToggleFavorite,
   isFavorite
 }) => {
+  const { requireAuth } = useAuthGuard();
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   const getAgeDisplay = (months: number) => {
@@ -82,7 +84,7 @@ const EnhancedAnimalCard: React.FC<EnhancedAnimalCardProps> = ({
                 ? 'bg-red-500 text-white hover:bg-red-600' 
                 : 'bg-white/80 text-gray-600 hover:bg-white'
             }`}
-            onClick={() => onToggleFavorite(animal.id)}
+            onClick={() => requireAuth(() => onToggleFavorite(animal.id), "add to favorites")}
           >
             <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
           </Button>
@@ -145,7 +147,7 @@ const EnhancedAnimalCard: React.FC<EnhancedAnimalCardProps> = ({
             ${animal.price?.toLocaleString() || 'Contact'}
           </div>
           <Button
-            onClick={handleViewDetails}
+            onClick={() => requireAuth(handleViewDetails, "view animal details")}
             className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple"
           >
             View Details

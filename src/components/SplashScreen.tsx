@@ -48,6 +48,18 @@ const SplashScreen = ({ isVisible, onComplete }: SplashScreenProps) => {
               <Gavel size={48} />
             </motion.div>
           </div>
+          
+          {/* Company Attribution */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1, duration: 0.5 }}
+            className="absolute bottom-8 left-1/2 transform -translate-x-1/2"
+          >
+            <p className="text-white/80 text-sm font-medium">
+              From Central Data Point
+            </p>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

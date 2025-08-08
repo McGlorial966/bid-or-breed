@@ -14,6 +14,7 @@ import {
   Award,
   MapPin
 } from 'lucide-react';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 
 interface Auction {
   id: string;
@@ -49,6 +50,7 @@ const EnhancedAuctionCard: React.FC<EnhancedAuctionCardProps> = ({
   onToggleWatch,
   isWatching
 }) => {
+  const { requireAuth } = useAuthGuard();
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'live': return 'bg-green-500 animate-pulse';
@@ -94,7 +96,7 @@ const EnhancedAuctionCard: React.FC<EnhancedAuctionCardProps> = ({
               ? 'bg-red-500 text-white hover:bg-red-600' 
               : 'bg-white/80 text-gray-600 hover:bg-white'
           }`}
-          onClick={() => onToggleWatch(auction.id)}
+          onClick={() => requireAuth(() => onToggleWatch(auction.id), "watch this auction")}
         >
           <Heart className={`h-4 w-4 ${isWatching ? 'fill-current' : ''}`} />
         </Button>
@@ -181,14 +183,14 @@ const EnhancedAuctionCard: React.FC<EnhancedAuctionCardProps> = ({
         <Button
           variant="outline"
           className="flex-1"
-          onClick={() => onViewDetails(auction.id)}
+          onClick={() => requireAuth(() => onViewDetails(auction.id), "view auction details")}
         >
           View Details
         </Button>
         {isLive && (
           <Button
             className="flex-1 bg-bidbreed-purple hover:bg-bidbreed-deep-purple"
-            onClick={() => onPlaceBid(auction.id)}
+            onClick={() => requireAuth(() => onPlaceBid(auction.id), "place a bid")}
           >
             <DollarSign className="h-4 w-4 mr-1" />
             Bid Now

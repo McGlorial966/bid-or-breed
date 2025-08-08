@@ -1,8 +1,21 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useNavigate } from 'react-router-dom';
 
 const Hero = () => {
+  const { requireAuth } = useAuthGuard();
+  const navigate = useNavigate();
+
+  const handleExploreAuctions = () => {
+    requireAuth(() => navigate('/auctions'), "explore auctions");
+  };
+
+  const handleJoinCommunity = () => {
+    requireAuth(() => navigate('/community'), "join the community");
+  };
+
   return (
     <div className="relative bg-bidbreed-light-gray overflow-hidden">
       <div className="bg-[url('https://images.unsplash.com/photo-1485833077593-4278bba3f11f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center h-[400px] relative">
@@ -16,10 +29,17 @@ const Hero = () => {
               Discover top-quality livestock and canines with our comprehensive platform.
             </p>
             <div className="flex flex-col gap-3">
-              <Button className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple text-white">
+              <Button 
+                onClick={handleExploreAuctions}
+                className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple text-white"
+              >
                 Explore Auctions
               </Button>
-              <Button variant="outline" className="bg-white hover:bg-gray-100 text-bidbreed-dark-text border-2 border-bidbreed-purple">
+              <Button 
+                onClick={handleJoinCommunity}
+                variant="outline" 
+                className="bg-white hover:bg-gray-100 text-bidbreed-dark-text border-2 border-bidbreed-purple"
+              >
                 Join Community
               </Button>
             </div>
