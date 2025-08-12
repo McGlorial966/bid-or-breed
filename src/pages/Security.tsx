@@ -18,6 +18,7 @@ const Security: React.FC = () => {
   const [qr, setQr] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = 'Security & Login | Bid and Breed';
@@ -30,7 +31,9 @@ const Security: React.FC = () => {
       toast({ title: 'Failed to load MFA factors', variant: 'destructive' });
       return;
     }
-    setEnrolled(data?.enrolled ?? []);
+    // Prefer TOTP factors if present; otherwise use all
+    const factors = (data?.all ?? []) as Factor[];
+    setEnrolled(factors.filter((f) => f.factor_type === 'totp' || !f.factor_type));
   };
 
   const startEnroll = async () => {
@@ -40,9 +43,14 @@ const Security: React.FC = () => {
       if (error || !data) throw error || new Error('Failed to start enrollment');
       const anyData = data as any;
       const totp = anyData.totp || {};
-      setFactorId(anyData.id);
+      const newFactorId: string = anyData.id;
+      setFactorId(newFactorId);
       setQr(totp.qr_code || totp.qrCode || totp.uri || null);
       setEnrolling(true);
+      // Create a challenge to verify this factor
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: newFactorId });
+      if (chErr || !challenge) throw chErr || new Error('Failed to create verification challenge');
+      setChallengeId((challenge as any).id);
       toast({ title: 'TOTP enrollment started', description: 'Scan the QR in your authenticator app.' });
     } catch (e: any) {
       toast({ title: 'Enrollment failed', description: e.message || String(e), variant: 'destructive' });
@@ -52,15 +60,16 @@ const Security: React.FC = () => {
   };
 
   const verifyEnroll = async () => {
-    if (!factorId) return;
+    if (!factorId || !challengeId) return;
     setLoading(true);
     try {
-      const { error } = await supabase.auth.mfa.verify({ factorId, code });
+      const { error } = await supabase.auth.mfa.verify({ factorId, challengeId, code });
       if (error) throw error;
       setEnrolling(false);
       setFactorId(null);
       setQr(null);
       setCode('');
+      setChallengeId(null);
       await fetchFactors();
       toast({ title: 'Two-factor enabled' });
     } catch (e: any) {
@@ -146,7 +155,7 @@ const Security: React.FC = () => {
                 </div>
                 <div className="flex gap-2">
                   <Button onClick={verifyEnroll} disabled={loading || code.length < 6}>Verify and enable</Button>
-                  <Button variant="secondary" onClick={() => { setEnrolling(false); setFactorId(null); setQr(null); setCode(''); }}>
+                  <Button variant="secondary" onClick={() => { setEnrolling(false); setFactorId(null); setQr(null); setCode(''); setChallengeId(null); }}>
                     Cancel
                   </Button>
                 </div>
