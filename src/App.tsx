@@ -36,6 +36,7 @@ import Notifications from "./pages/Notifications";
 import EscrowManagement from "./pages/EscrowManagement";
 import AdminInvitations from "./pages/AdminInvitations";
 import NotFound from "./pages/NotFound";
+import Security from "./pages/Security";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -80,44 +81,44 @@ const AppWithTutorial = () => {
           </ProtectedRoute>
         } />
         <Route path="/dashboard/admin" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminDashboard />
           </ProtectedRoute>
         } />
         {/* New Admin Routes */}
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin/users" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminUsers />
           </ProtectedRoute>
         } />
         <Route path="/admin/profile" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminProfilePage />
           </ProtectedRoute>
         } />
         <Route path="/admin/analytics" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminAnalytics />
           </ProtectedRoute>
         } />
         <Route path="/admin/settings" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminSettings />
           </ProtectedRoute>
         } />
         <Route path="/admin/trust" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminTrustCenter />
           </ProtectedRoute>
         } />
         <Route path="/admin/escrow" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <EscrowManagement />
           </ProtectedRoute>
         } />
         <Route path="/admin/invitations" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminInvitations />
           </ProtectedRoute>
         } />
@@ -129,6 +130,11 @@ const AppWithTutorial = () => {
         <Route path="/settings" element={
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/security" element={
+          <ProtectedRoute>
+            <Security />
           </ProtectedRoute>
         } />
         <Route path="/notifications" element={
