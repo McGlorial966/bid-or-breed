@@ -1,15 +1,19 @@
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Search, MapPin, Phone, Mail, Globe, Star } from 'lucide-react';
+import { Search, MapPin, Phone, Mail, Globe, Star, MessageCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import ProfilePreview from './ProfilePreview';
 
 interface BusinessProfile {
   id: string;
+  user_id?: string; // Added to enable messaging (optional for mock data)
   business_name: string;
   business_description: string;
   business_address: string;
@@ -23,14 +27,24 @@ interface BusinessProfile {
   business_images: string[];
   services_offered: string[];
   created_at: string;
+  // Profile data for messaging
+  full_name?: string;
+  email?: string;
+  profile_image_url?: string;
+  account_type?: string;
 }
 
 const FindBreedersPage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [breeders, setBreeders] = useState<BusinessProfile[]>([]);
   const [filteredBreeders, setFilteredBreeders] = useState<BusinessProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBreed, setSelectedBreed] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedProfile, setSelectedProfile] = useState<BusinessProfile | null>(null);
+  const [showProfilePreview, setShowProfilePreview] = useState(false);
+  const [initiatingChat, setInitiatingChat] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
   const availableBreeds = [
@@ -46,6 +60,77 @@ const FindBreedersPage = () => {
   useEffect(() => {
     filterBreeders();
   }, [searchTerm, selectedBreed, breeders]);
+
+  const openProfilePreview = (breeder: BusinessProfile) => {
+    setSelectedProfile(breeder);
+    setShowProfilePreview(true);
+  };
+
+  const startPrivateChat = async (targetUserId: string) => {
+    if (!user) return;
+
+    setInitiatingChat(prev => ({ ...prev, [targetUserId]: true }));
+
+    try {
+      // Check if a private room already exists between the two users
+      const { data: existingParticipants, error: participantsError } = await supabase
+        .from('chat_participants')
+        .select(`
+          room_id,
+          chat_rooms!inner(room_type)
+        `)
+        .in('user_id', [user.id, targetUserId]);
+
+      if (participantsError) throw participantsError;
+
+      // Find rooms where both users are participants and it's a private room
+      const roomCounts: Record<string, number> = {};
+      const privateRooms: string[] = [];
+
+      existingParticipants.forEach(participant => {
+        if (participant.chat_rooms.room_type === 'private') {
+          roomCounts[participant.room_id] = (roomCounts[participant.room_id] || 0) + 1;
+          privateRooms.push(participant.room_id);
+        }
+      });
+
+      // Find a room where both users are participants (count = 2)
+      const existingRoomId = Object.keys(roomCounts).find(roomId => roomCounts[roomId] === 2);
+
+      if (existingRoomId) {
+        navigate(`/messages/${existingRoomId}`);
+        return;
+      }
+
+      // Create a new private room
+      const { data: newRoom, error: roomError } = await supabase
+        .from('chat_rooms')
+        .insert({
+          room_type: 'private',
+          name: null, // Private rooms don't need names
+        })
+        .select()
+        .single();
+
+      if (roomError) throw roomError;
+
+      // Add both users as participants
+      const { error: participantError } = await supabase
+        .from('chat_participants')
+        .insert([
+          { room_id: newRoom.id, user_id: user.id },
+          { room_id: newRoom.id, user_id: targetUserId },
+        ]);
+
+      if (participantError) throw participantError;
+
+      navigate(`/messages/${newRoom.id}`);
+    } catch (error) {
+      console.error('Error starting chat:', error);
+    } finally {
+      setInitiatingChat(prev => ({ ...prev, [targetUserId]: false }));
+    }
+  };
 
   const fetchBreeders = async () => {
     try {
@@ -201,14 +286,26 @@ const FindBreedersPage = () => {
                         {breeder.years_in_business} years in business
                       </div>
                     </div>
-                    <div className="flex gap-2 mt-2 md:mt-0">
-                      <Button size="sm" className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple">
-                        View Profile
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        Contact
-                      </Button>
-                    </div>
+                     <div className="flex gap-2 mt-2 md:mt-0">
+                       <Button 
+                         size="sm" 
+                         className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple"
+                         onClick={() => openProfilePreview(breeder)}
+                       >
+                         View Profile
+                       </Button>
+                       {breeder.user_id && (
+                         <Button 
+                           variant="outline" 
+                           size="sm"
+                           onClick={() => startPrivateChat(breeder.user_id!)}
+                           disabled={initiatingChat[breeder.user_id]}
+                         >
+                           <MessageCircle className="w-4 h-4 mr-2" />
+                           Message
+                         </Button>
+                       )}
+                     </div>
                   </div>
 
                   <p className="text-gray-700">{breeder.business_description}</p>
@@ -275,6 +372,14 @@ const FindBreedersPage = () => {
           </Card>
         )}
       </div>
+
+      <ProfilePreview
+        isOpen={showProfilePreview}
+        onClose={() => setShowProfilePreview(false)}
+        profile={selectedProfile}
+        onMessage={selectedProfile?.user_id ? () => startPrivateChat(selectedProfile.user_id) : undefined}
+        showBusinessInfo={true}
+      />
     </div>
   );
 };
