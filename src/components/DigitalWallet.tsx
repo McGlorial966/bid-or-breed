@@ -409,7 +409,7 @@ const DigitalWallet = () => {
           </Card>
         )}
 
-        {profile?.account_type === 'breeder' && wallet?.total_commission_paid && (
+        {profile?.account_type === 'breeder' && (wallet?.total_commission_paid ?? 0) > 0 && (
           <Card className="bg-green-50">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
