@@ -370,8 +370,6 @@ const DigitalWallet = () => {
                   {isBalanceObfuscated ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 </Button>
               </div>
-              <p className="text-green-100 text-sm">{wallet?.currency || 'USD'}</p>
-              <p className="text-green-200 text-xs">Press # to toggle balance visibility</p>
             </div>
             <div className="flex items-center gap-2">
               <Wallet className="h-8 w-8 text-green-200" />
