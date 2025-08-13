@@ -26,8 +26,8 @@ const SplashScreen = ({ isVisible, onComplete }: SplashScreenProps) => {
               transition={{ delay: 0.2, duration: 0.6 }}
               className="mb-8"
             >
-              <div className="w-24 h-24 rounded-full bg-white flex items-center justify-center mx-auto shadow-lg">
-                <img src="/lovable-uploads/2f7aa9ba-6a0c-4911-9913-6a66835fc834.png" alt="Bid & Breed logo" className="w-full h-full object-contain select-none" loading="eager" />
+              <div className="w-24 h-24 rounded-full bg-white flex items-center justify-center mx-auto shadow-lg overflow-hidden">
+                <img src="/lovable-uploads/2f7aa9ba-6a0c-4911-9913-6a66835fc834.png" alt="Bid & Breed logo" className="w-full h-full object-cover select-none rounded-full" loading="eager" />
               </div>
               <h1 className="text-4xl font-bold text-white mt-4">Bid & Breed</h1>
               <p className="text-white/90 mt-2">Connect. Bid. Breed. Succeed.</p>
