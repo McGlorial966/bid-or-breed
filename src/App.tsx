@@ -22,10 +22,8 @@ import AuctionDetails from "./pages/AuctionDetails";
 import Breeders from "./pages/Breeders";
 import Community from "./pages/Community";
 import Profile from "./pages/Profile";
-import Messages from "./pages/Messages";
 import BreederDashboard from "./pages/BreederDashboard";
 import BidderDashboard from "./pages/BidderDashboard";
-import CompanyDashboard from "./pages/CompanyDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminLogin from "./pages/AdminLogin";
 import AdminUsers from "./pages/AdminUsers";
@@ -67,7 +65,6 @@ const AppWithTutorial = () => {
         <Route path="/auctions/:id" element={<AuctionDetails />} />
         <Route path="/breeders" element={<Breeders />} />
         <Route path="/community" element={<Community />} />
-        <Route path="/messages/:roomId?" element={<Messages />} />
         <Route path="/profile" element={
           <ProtectedRoute>
             <Profile />
@@ -81,11 +78,6 @@ const AppWithTutorial = () => {
         <Route path="/dashboard/bidder" element={
           <ProtectedRoute>
             <BidderDashboard />
-          </ProtectedRoute>
-        } />
-        <Route path="/company/:id/admin/dashboard" element={
-          <ProtectedRoute>
-            <CompanyDashboard />
           </ProtectedRoute>
         } />
         <Route path="/dashboard/admin" element={
