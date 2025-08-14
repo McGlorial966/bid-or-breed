@@ -37,23 +37,52 @@ const RewardsSystem = () => {
       fetchRewardsData();
       fetchAchievements();
       fetchEarnedAchievements();
+      
+      // Set up real-time updates
+      const channel = supabase
+        .channel('rewards-updates')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'user_rewards', filter: `user_id=eq.${user.id}` },
+          () => fetchRewardsData()
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'user_achievements', filter: `user_id=eq.${user.id}` },
+          () => fetchEarnedAchievements()
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
     }
   }, [user]);
 
   const fetchRewardsData = async () => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('user_rewards')
         .select('*')
         .eq('user_id', user?.id)
-        .single();
+        .maybeSingle();
 
-      if (error) {
+      if (error && error.code !== 'PGRST116') {
         console.error('Error fetching rewards:', error);
         return;
       }
 
-      setRewards(data);
+      // If no rewards record exists, create default values
+      if (!data) {
+        setRewards({
+          points: 0,
+          level: 1,
+          experience_points: 0,
+          total_earned_points: 0
+        });
+      } else {
+        setRewards(data);
+      }
     } catch (error) {
       console.error('Error:', error);
     }
@@ -61,7 +90,7 @@ const RewardsSystem = () => {
 
   const fetchAchievements = async () => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('achievements')
         .select('*')
         .order('points_reward', { ascending: false });
@@ -79,7 +108,7 @@ const RewardsSystem = () => {
 
   const fetchEarnedAchievements = async () => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('user_achievements')
         .select(`
           earned_at,
@@ -87,7 +116,7 @@ const RewardsSystem = () => {
         `)
         .eq('user_id', user?.id);
 
-      if (error) {
+      if (error && error.code !== 'PGRST116') {
         console.error('Error fetching earned achievements:', error);
         return;
       }
