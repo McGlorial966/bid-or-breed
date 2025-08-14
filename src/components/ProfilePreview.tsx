@@ -8,11 +8,12 @@ import { MessageCircle, User, Building, Star, MapPin, Phone, Mail, Globe } from 
 
 interface ProfileData {
   id: string;
-  full_name: string | null;
-  email: string;
+  full_name?: string | null;
+  email?: string;
   profile_image_url?: string | null;
-  account_type: string;
+  account_type?: string;
   bio?: string | null;
+  user_id?: string;
   // Business profile fields
   business_name?: string;
   business_description?: string;
@@ -96,7 +97,7 @@ const ProfilePreview: React.FC<ProfilePreviewProps> = ({
             <div className="flex-1">
               <h3 className="font-semibold text-lg">{displayName}</h3>
               <p className="text-sm text-muted-foreground">{profile.email}</p>
-              {getAccountTypeBadge(profile.account_type)}
+              {profile.account_type && getAccountTypeBadge(profile.account_type)}
             </div>
           </div>
 
