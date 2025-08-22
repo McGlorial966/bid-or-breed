@@ -2063,6 +2063,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_verification_info: {
+        Args: { user_id_param: string }
+        Returns: {
+          identity_verified: boolean
+          verification_level: string
+        }[]
+      }
       get_user_average_rating: {
         Args: { user_id_param: string }
         Returns: number

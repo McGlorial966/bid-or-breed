@@ -3,6 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Star, Shield, CheckCircle, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
 
 interface UserTrustBadgeProps {
   userId: string;
@@ -33,18 +34,42 @@ const UserTrustBadge = ({ userId, showDetails = false, className = "" }: UserTru
   });
   const [loading, setLoading] = useState(true);
 
+  const { user } = useAuth();
+
   useEffect(() => {
     fetchUserStats();
   }, [userId]);
 
   const fetchUserStats = async () => {
     try {
-      // Fetch verification status
-      const { data: verification } = await supabase
-        .from('user_verification_status')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
+      const isOwnProfile = user?.id === userId;
+      let verification = null;
+
+      if (isOwnProfile) {
+        // Users can see their own full verification data
+        const { data } = await supabase
+          .from('user_verification_status')
+          .select('*')
+          .eq('user_id', userId)
+          .maybeSingle();
+        verification = data;
+      } else {
+        // For other users, only show basic public verification info
+        const { data } = await supabase
+          .rpc('get_public_verification_info', { user_id_param: userId });
+        
+        if (data && data.length > 0) {
+          verification = {
+            verification_level: data[0].verification_level,
+            identity_verified: data[0].identity_verified,
+            // Set defaults for fields not exposed publicly
+            phone_verified: false,
+            email_verified: false,
+            business_verified: false,
+            trust_score: 0
+          };
+        }
+      }
 
       // Fetch rating data using the functions we created
       const { data: avgRating } = await supabase
@@ -203,27 +228,33 @@ const UserTrustBadge = ({ userId, showDetails = false, className = "" }: UserTru
                   <CheckCircle className="h-3 w-3" />
                   <span>ID Verified</span>
                 </div>
-                <div className={`flex items-center space-x-1 ${
-                  stats.verification.email_verified ? 'text-green-600' : 'text-gray-400'
-                }`}>
-                  <CheckCircle className="h-3 w-3" />
-                  <span>Email Verified</span>
-                </div>
-                <div className={`flex items-center space-x-1 ${
-                  stats.verification.phone_verified ? 'text-green-600' : 'text-gray-400'
-                }`}>
-                  <CheckCircle className="h-3 w-3" />
-                  <span>Phone Verified</span>
-                </div>
-                <div className={`flex items-center space-x-1 ${
-                  stats.verification.business_verified ? 'text-green-600' : 'text-gray-400'
-                }`}>
-                  <CheckCircle className="h-3 w-3" />
-                  <span>Business Verified</span>
-                </div>
+                {/* Only show detailed verification for own profile */}
+                {user?.id === userId && (
+                  <>
+                    <div className={`flex items-center space-x-1 ${
+                      stats.verification.email_verified ? 'text-green-600' : 'text-gray-400'
+                    }`}>
+                      <CheckCircle className="h-3 w-3" />
+                      <span>Email Verified</span>
+                    </div>
+                    <div className={`flex items-center space-x-1 ${
+                      stats.verification.phone_verified ? 'text-green-600' : 'text-gray-400'
+                    }`}>
+                      <CheckCircle className="h-3 w-3" />
+                      <span>Phone Verified</span>
+                    </div>
+                    <div className={`flex items-center space-x-1 ${
+                      stats.verification.business_verified ? 'text-green-600' : 'text-gray-400'
+                    }`}>
+                      <CheckCircle className="h-3 w-3" />
+                      <span>Business Verified</span>
+                    </div>
+                  </>
+                )}
               </div>
               
-              {stats.verification.trust_score > 0 && (
+              {/* Only show trust score for own profile */}
+              {user?.id === userId && stats.verification.trust_score > 0 && (
                 <div className="mt-2">
                   <div className="flex justify-between text-xs">
                     <span>Trust Score</span>
