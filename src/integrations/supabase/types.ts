@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -2073,16 +2073,16 @@ export type Database = {
       }
       log_wallet_transaction: {
         Args: {
-          p_user_id: string
-          p_wallet_id: string
           p_action_type: string
           p_amount: number
-          p_previous_balance: number
-          p_new_balance: number
-          p_description?: string
-          p_transaction_reference?: string
           p_created_by?: string
+          p_description?: string
           p_metadata?: Json
+          p_new_balance: number
+          p_previous_balance: number
+          p_transaction_reference?: string
+          p_user_id: string
+          p_wallet_id: string
         }
         Returns: string
       }
