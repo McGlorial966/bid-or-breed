@@ -72,44 +72,74 @@ const BusinessProfileView: React.FC<BusinessProfileViewProps> = ({ businessId, o
     try {
       setIsLoading(true);
       
-      const { data, error } = await supabase
-        .from('business_profiles')
-        .select('*')
-        .eq('id', businessId)
-        .eq('is_active', true)
-        .single();
-
-      if (error) throw error;
+      let businessData;
+      
+      // If user owns this business, get full data; otherwise use secure public function
+      if (user) {
+        // First check if user owns this business
+        const { data: ownershipCheck } = await supabase
+          .from('business_profiles')
+          .select('user_id')
+          .eq('id', businessId)
+          .single();
+        
+        if (ownershipCheck?.user_id === user.id) {
+          // User owns this business, get full data
+          const { data, error } = await supabase
+            .from('business_profiles')
+            .select('*')
+            .eq('id', businessId)
+            .single();
+          
+          if (error) throw error;
+          businessData = data;
+        } else {
+          // Use secure function for public data
+          const { data, error } = await supabase
+            .rpc('get_public_business_info', { business_id_param: businessId })
+            .single();
+          
+          if (error) throw error;
+          businessData = data;
+        }
+      } else {
+        // Not authenticated, use secure function
+        const { data, error } = await supabase
+          .rpc('get_public_business_info', { business_id_param: businessId })
+          .single();
+        
+        if (error) throw error;
+        businessData = data;
+      }
 
       // Get follower count (assuming business profiles can be followed like users)
       const { count: followersCount } = await supabase
         .from('user_follows')
         .select('id', { count: 'exact' })
-        .eq('following_id', data.user_id);
+        .eq('following_id', businessData.user_id);
 
-      const { data: userProfile } = await supabase
-        .from('profiles')
-        .select('full_name, profile_image_url, email')
-        .eq('id', data.user_id)
+      // Get public profile info for the business owner
+      const { data: userProfile, error: userError } = await supabase
+        .rpc('get_public_profile_info', { user_id_param: businessData.user_id })
         .single();
 
-      const businessData = {
-        ...data,
-        user_profile: userProfile || { full_name: null, profile_image_url: null, email: '' },
+      const enrichedBusinessData = {
+        ...businessData,
+        user_profile: userProfile || { full_name: null, profile_image_url: null, id: businessData.user_id },
         followers_count: followersCount || 0,
         average_rating: 4.8,
         reviews_count: 24
       };
 
-      setBusinessProfile(businessData);
+      setBusinessProfile(enrichedBusinessData);
 
       // Check if current user is following this business owner
-      if (user && user.id !== data.user_id) {
+      if (user && user.id !== businessData.user_id) {
         const { data: followData } = await supabase
           .from('user_follows')
           .select('id')
           .eq('follower_id', user.id)
-          .eq('following_id', data.user_id)
+          .eq('following_id', businessData.user_id)
           .single();
         setIsFollowing(!!followData);
       }

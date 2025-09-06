@@ -2063,6 +2063,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_business_info: {
+        Args: { business_id_param: string }
+        Returns: {
+          available_breeds: string[]
+          business_description: string
+          business_images: string[]
+          business_logo_url: string
+          business_name: string
+          business_type: string
+          created_at: string
+          id: string
+          is_active: boolean
+          services_offered: string[]
+          specializations: string[]
+          user_id: string
+          website_url: string
+          years_in_business: number
+        }[]
+      }
+      get_public_business_listings: {
+        Args: { business_type_param?: string }
+        Returns: {
+          available_breeds: string[]
+          business_description: string
+          business_images: string[]
+          business_logo_url: string
+          business_name: string
+          business_type: string
+          created_at: string
+          id: string
+          services_offered: string[]
+          specializations: string[]
+          user_id: string
+          website_url: string
+          years_in_business: number
+        }[]
+      }
       get_public_profile_info: {
         Args: { user_id_param: string }
         Returns: {

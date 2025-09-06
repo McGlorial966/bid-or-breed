@@ -135,11 +135,7 @@ const FindBreedersPage = () => {
   const fetchBreeders = async () => {
     try {
       const { data, error } = await supabase
-        .from('business_profiles')
-        .select('*')
-        .eq('business_type', 'breeder')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
+        .rpc('get_public_business_listings', { business_type_param: 'breeder' });
 
       if (error) throw error;
 
@@ -179,7 +175,21 @@ const FindBreedersPage = () => {
         }
       ];
 
-      setBreeders(data?.length ? data : mockBreeders);
+      // Transform the secure function data to match BusinessProfile interface
+      const transformedData = data?.map(item => ({
+        ...item,
+        business_address: '', // Not exposed for security
+        business_phone: '', // Not exposed for security  
+        business_email: '', // Not exposed for security
+        business_type: item.business_type,
+        operating_hours: null,
+        social_media_links: null,
+        license_number: '',
+        is_active: true,
+        updated_at: item.created_at
+      })) || [];
+
+      setBreeders(transformedData.length ? transformedData : mockBreeders);
     } catch (error) {
       console.error('Error fetching breeders:', error);
       toast({
