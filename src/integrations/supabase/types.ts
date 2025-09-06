@@ -2063,6 +2063,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_profile_info: {
+        Args: { user_id_param: string }
+        Returns: {
+          account_type: string
+          bio: string
+          created_at: string
+          full_name: string
+          id: string
+          location: string
+          profile_image_url: string
+          website_url: string
+        }[]
+      }
       get_public_verification_info: {
         Args: { user_id_param: string }
         Returns: {
