@@ -47,16 +47,39 @@ const UserDirectory: React.FC<UserDirectoryProps> = ({ onStartChat }) => {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
+      // Get all user IDs first, then fetch their public info
+      const { data: userIds, error: idsError } = await supabase
         .from('profiles')
-        .select('id, full_name, email, account_type, profile_image_url')
+        .select('id')
         .neq('id', user.id)
-        .order('full_name');
+        .order('id');
 
-      if (error) throw error;
+      if (idsError) throw idsError;
 
-      setUsers(data || []);
-      setFilteredUsers(data || []);
+      if (!userIds?.length) {
+        setUsers([]);
+        setFilteredUsers([]);
+        return;
+      }
+
+      // Fetch public profile info for each user
+      const usersPromises = userIds.map(({ id }) =>
+        supabase.rpc('get_public_profile_info', { user_id_param: id }).single()
+      );
+
+      const usersResults = await Promise.all(usersPromises);
+      const users = usersResults
+        .filter(result => !result.error && result.data)
+        .map(result => ({
+          id: result.data.id,
+          full_name: result.data.full_name,
+          email: result.data.id, // Don't expose email, use ID as placeholder
+          account_type: result.data.account_type,
+          profile_image_url: result.data.profile_image_url
+        }));
+
+      setUsers(users);
+      setFilteredUsers(users);
     } catch (error) {
       console.error('Error fetching users:', error);
     } finally {

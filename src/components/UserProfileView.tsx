@@ -63,14 +63,27 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ userId, onClose, onMe
     try {
       setIsLoading(true);
       
-      // Fetch user profile with follow status
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
-
-      if (profileError) throw profileError;
+      let profile;
+      
+      // If viewing own profile, get full data; otherwise use secure public function
+      if (user && user.id === userId) {
+        const { data, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .single();
+        
+        if (profileError) throw profileError;
+        profile = data;
+      } else {
+        // Use secure function for other users' profiles
+        const { data, error: profileError } = await supabase
+          .rpc('get_public_profile_info', { user_id_param: userId })
+          .single();
+        
+        if (profileError) throw profileError;
+        profile = data;
+      }
 
       // Get follower/following counts
       const [followersResult, followingResult, postsResult] = await Promise.all([

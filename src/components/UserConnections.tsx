@@ -47,46 +47,52 @@ const UserConnections: React.FC<UserConnectionsProps> = ({ userId }) => {
     try {
       setIsLoading(true);
       
-      // Fetch followers
+      // Fetch follower IDs
       const { data: followersData, error: followersError } = await supabase
         .from('user_follows')
-        .select(`
-          follower_id,
-          profiles!user_follows_follower_id_fkey (
-            id,
-            full_name,
-            email,
-            profile_image_url,
-            account_type,
-            bio,
-            created_at
-          )
-        `)
+        .select('follower_id')
         .eq('following_id', userId);
 
       if (followersError) throw followersError;
 
-      // Fetch following
+      // Fetch following IDs
       const { data: followingData, error: followingError } = await supabase
         .from('user_follows')
-        .select(`
-          following_id,
-          profiles!user_follows_following_id_fkey (
-            id,
-            full_name,
-            email,
-            profile_image_url,
-            account_type,
-            bio,
-            created_at
-          )
-        `)
+        .select('following_id')
         .eq('follower_id', userId);
 
       if (followingError) throw followingError;
 
-      const followersList: Connection[] = [];
-      const followingList: Connection[] = [];
+      // Get public profile info for followers
+      const followersPromises = (followersData || []).map(({ follower_id }) =>
+        supabase.rpc('get_public_profile_info', { user_id_param: follower_id }).single()
+      );
+
+      // Get public profile info for following
+      const followingPromises = (followingData || []).map(({ following_id }) =>
+        supabase.rpc('get_public_profile_info', { user_id_param: following_id }).single()
+      );
+
+      const [followersResults, followingResults] = await Promise.all([
+        Promise.all(followersPromises),
+        Promise.all(followingPromises)
+      ]);
+
+      const followersList: Connection[] = followersResults
+        .filter(result => !result.error && result.data)
+        .map(result => ({
+          ...result.data,
+          email: result.data.id, // Don't expose email in connections
+          bio: result.data.bio
+        }));
+
+      const followingList: Connection[] = followingResults
+        .filter(result => !result.error && result.data)
+        .map(result => ({
+          ...result.data,
+          email: result.data.id, // Don't expose email in connections
+          bio: result.data.bio
+        }));
 
       setFollowers(followersList);
       setFollowing(followingList);
