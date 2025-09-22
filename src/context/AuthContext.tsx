@@ -125,8 +125,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         password,
       });
 
-      if (error) throw error;
+      if (error) {
+        console.warn(`[SECURITY] Failed login attempt for email: ${email}`, error.message);
+        throw error;
+      }
 
+      console.info(`[SECURITY] Successful login for user: ${data.user?.id}`);
       toast({
         title: "Welcome back!",
         description: `Logged in successfully`,
@@ -193,6 +197,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Sign out function
   const signOut = async (): Promise<void> => {
     try {
+      console.info(`[SECURITY] User logout: ${user?.id} (${profile?.account_type})`);
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       

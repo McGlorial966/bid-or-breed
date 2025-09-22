@@ -5,9 +5,11 @@ import { useToast } from '@/hooks/use-toast';
 
 const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes in milliseconds
 const WARNING_TIME = 25 * 60 * 1000; // Show warning at 25 minutes
+const ADMIN_SESSION_TIMEOUT = 15 * 60 * 1000; // 15 minutes for admin accounts
+const ADMIN_WARNING_TIME = 12 * 60 * 1000; // Show warning at 12 minutes for admins
 
 export const useSessionTimeout = () => {
-  const { signOut, isAuthenticated } = useAuth();
+  const { signOut, isAuthenticated, profile } = useAuth();
   const { toast } = useToast();
   const timeoutRef = useRef<NodeJS.Timeout>();
   const warningRef = useRef<NodeJS.Timeout>();
@@ -25,24 +27,38 @@ export const useSessionTimeout = () => {
 
     lastActivityRef.current = Date.now();
 
-    // Set warning timer (25 minutes)
+    // Use shorter timeout for admin accounts
+    const isAdmin = profile?.account_type === 'admin';
+    const warningTime = isAdmin ? ADMIN_WARNING_TIME : WARNING_TIME;
+    const sessionTimeout = isAdmin ? ADMIN_SESSION_TIMEOUT : SESSION_TIMEOUT;
+    const warningDuration = sessionTimeout - warningTime;
+
+    // Set warning timer
     warningRef.current = setTimeout(() => {
+      const warningMessage = isAdmin 
+        ? `Admin session will expire in ${Math.ceil(warningDuration / 60000)} minutes due to inactivity.`
+        : "Your session will expire in 5 minutes due to inactivity. Click anywhere to extend.";
+      
       toast({
         title: "Session Expiring Soon",
-        description: "Your session will expire in 5 minutes due to inactivity. Click anywhere to extend.",
-        duration: 300000, // Show for 5 minutes
+        description: warningMessage,
+        duration: warningDuration, // Show for remaining time
+        variant: isAdmin ? "destructive" : "default",
       });
-    }, WARNING_TIME);
+    }, warningTime);
 
-    // Set logout timer (30 minutes)
+    // Set logout timer
     timeoutRef.current = setTimeout(async () => {
+      console.warn(`[SECURITY] Session expired for user ${profile?.id} (${profile?.account_type})`);
       toast({
         title: "Session Expired",
-        description: "You have been logged out due to inactivity.",
+        description: isAdmin 
+          ? "Admin session expired due to inactivity. Please log in again."
+          : "You have been logged out due to inactivity.",
         variant: "destructive",
       });
       await signOut();
-    }, SESSION_TIMEOUT);
+    }, sessionTimeout);
   }, [isAuthenticated, signOut, toast]);
 
   const handleActivity = useCallback(() => {

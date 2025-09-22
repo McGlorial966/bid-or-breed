@@ -9,6 +9,8 @@ export const useAuthGuard = () => {
 
   const requireAuth = (action?: () => void, actionName = "perform this action", requiredRole?: 'general_user' | 'bidder' | 'breeder' | 'admin') => {
     if (!isAuthenticated) {
+      // Log security event for failed access attempt
+      console.warn(`[SECURITY] Unauthenticated access attempt to: ${actionName}`);
       toast({
         title: "Login Required",
         description: `Please sign in to ${actionName}`,
@@ -19,6 +21,8 @@ export const useAuthGuard = () => {
     }
 
     if (requiredRole && profile?.account_type !== requiredRole) {
+      // Log security event for insufficient permissions
+      console.warn(`[SECURITY] Insufficient permissions: User ${profile?.id} (${profile?.account_type}) attempted ${actionName} requiring ${requiredRole}`);
       toast({
         title: "Insufficient permissions",
         description: `You need ${requiredRole} access to ${actionName}`,
@@ -26,6 +30,20 @@ export const useAuthGuard = () => {
       });
       navigate('/');
       return false;
+    }
+    
+    // Validate admin access more strictly
+    if (requiredRole === 'admin') {
+      if (!profile?.account_type || profile.account_type !== 'admin') {
+        console.error(`[SECURITY] Admin access denied for user ${profile?.id}`);
+        toast({
+          title: "Access Denied",
+          description: "Administrative access required",
+          variant: "destructive",
+        });
+        navigate('/');
+        return false;
+      }
     }
     
     if (action) {
