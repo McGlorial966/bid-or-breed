@@ -2143,6 +2143,10 @@ export type Database = {
         }
         Returns: string
       }
+      user_can_access_chat_room: {
+        Args: { room_id_param: string; user_id_param: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
