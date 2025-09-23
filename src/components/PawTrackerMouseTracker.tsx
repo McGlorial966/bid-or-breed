@@ -21,7 +21,6 @@ const PawTrackerMouseTracker: React.FC<PawTrackerMouseTrackerProps> = ({
   const pawPrints = useRef<PawPrint[]>([]);
   const animationRef = useRef<number>();
   const [isTracking, setIsTracking] = useState(true);
-  const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0 });
 
   // Handle canvas resize
   const resizeCanvas = useCallback(() => {
@@ -41,8 +40,6 @@ const PawTrackerMouseTracker: React.FC<PawTrackerMouseTrackerProps> = ({
     if (ctx) {
       ctx.scale(dpr, dpr);
     }
-    
-    setCanvasDimensions({ width: rect.width, height: rect.height });
   }, []);
 
   // Draw a single paw print
@@ -82,8 +79,11 @@ const PawTrackerMouseTracker: React.FC<PawTrackerMouseTrackerProps> = ({
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
 
+    // Get current canvas dimensions
+    const rect = canvas.getBoundingClientRect();
+    
     // Clear canvas
-    ctx.clearRect(0, 0, canvasDimensions.width, canvasDimensions.height);
+    ctx.clearRect(0, 0, rect.width, rect.height);
     
     const now = Date.now();
     const fadeTime = 3000; // 3 seconds to fade
@@ -101,7 +101,7 @@ const PawTrackerMouseTracker: React.FC<PawTrackerMouseTrackerProps> = ({
     });
 
     animationRef.current = requestAnimationFrame(animate);
-  }, [canvasDimensions, drawPawPrint]);
+  }, [drawPawPrint]);
 
   // Add paw print at position
   const addPawPrint = useCallback((x: number, y: number) => {
