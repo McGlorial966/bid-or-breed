@@ -8,6 +8,7 @@ import EducationalCenter from '../components/EducationalCenter';
 import BreederMatchmaking from '../components/BreederMatchmaking';
 import ResponsiveLayout from '../components/ResponsiveLayout';
 import GlassNavbar from '../components/GlassNavbar';
+import PawTrackerMouseTracker from '../components/PawTrackerMouseTracker';
 import { Gavel, Heart, Users, Trophy, Wallet, Camera } from 'lucide-react';
 
 const Index = () => {
@@ -94,6 +95,13 @@ const Index = () => {
         <BreederMatchmaking />
         <TrustSafety />
         <EducationalCenter />
+
+        <section className="px-4">
+          <h2 className="text-2xl font-bold text-center mb-6">Interactive Paw Tracker</h2>
+          <div className="max-w-4xl mx-auto">
+            <PawTrackerMouseTracker />
+          </div>
+        </section>
 
         <section className="px-4">
           <h2 className="text-2xl font-bold text-center mb-6">What People Say</h2>
