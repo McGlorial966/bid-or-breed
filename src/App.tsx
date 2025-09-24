@@ -22,6 +22,7 @@ import AuctionDetails from "./pages/AuctionDetails";
 import Breeders from "./pages/Breeders";
 import Community from "./pages/Community";
 import Profile from "./pages/Profile";
+import ProfileSettings from "./pages/ProfileSettings";
 import BreederDashboard from "./pages/BreederDashboard";
 import BidderDashboard from "./pages/BidderDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -68,6 +69,11 @@ const AppWithTutorial = () => {
         <Route path="/profile" element={
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile/settings" element={
+          <ProtectedRoute>
+            <ProfileSettings />
           </ProtectedRoute>
         } />
         <Route path="/dashboard/breeder" element={

@@ -27,7 +27,8 @@ import {
   Award,
   Camera,
   Wallet,
-  Trophy
+  Trophy,
+  Settings
 } from 'lucide-react';
 import { useAuth, type AccountType } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -256,7 +257,7 @@ const ProfilePage = () => {
             Rewards
           </TabsTrigger>
           <TabsTrigger value="settings" className="flex items-center gap-2">
-            <User className="h-4 w-4" />
+            <Settings className="h-4 w-4" />
             Settings
           </TabsTrigger>
         </TabsList>
@@ -386,21 +387,42 @@ const ProfilePage = () => {
         <TabsContent value="settings">
           <Card>
             <CardHeader>
-              <CardTitle>Profile Information</CardTitle>
+              <CardTitle>Quick Settings</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-700">Full Name</label>
-                  <p className="text-gray-900">{profile?.full_name || 'Not set'}</p>
+                <div className="flex items-center justify-between p-4 border rounded-lg">
+                  <div>
+                    <h4 className="font-medium">App Settings & Privacy</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Manage notifications, privacy, and account preferences
+                    </p>
+                  </div>
+                  <Button asChild>
+                    <a href="/profile/settings">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Open Settings
+                    </a>
+                  </Button>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700">Email</label>
-                  <p className="text-gray-900">{profile?.email}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700">Phone</label>
-                  <p className="text-gray-900">{profile?.phone || 'Not set'}</p>
+                
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Full Name</label>
+                    <p className="text-gray-900">{profile?.full_name || 'Not set'}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Email</label>
+                    <p className="text-gray-900">{profile?.email}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Phone</label>
+                    <p className="text-gray-900">{profile?.phone || 'Not set'}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Account Type</label>
+                    <p className="text-gray-900 capitalize">{profile?.account_type?.replace('_', ' ') || 'Not set'}</p>
+                  </div>
                 </div>
               </div>
             </CardContent>
