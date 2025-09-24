@@ -1556,6 +1556,42 @@ export type Database = {
           },
         ]
       }
+      security_audit_log: {
+        Row: {
+          created_at: string | null
+          details: Json | null
+          event_type: string
+          id: string
+          ip_address: string | null
+          severity: string | null
+          target_user_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          details?: Json | null
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          severity?: string | null
+          target_user_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          details?: Json | null
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          severity?: string | null
+          target_user_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           amount: number | null
@@ -2127,6 +2163,22 @@ export type Database = {
       get_user_review_count: {
         Args: { user_id_param: string }
         Returns: number
+      }
+      is_legitimate_admin: {
+        Args: { user_id: string }
+        Returns: boolean
+      }
+      log_security_event: {
+        Args: {
+          details_param?: Json
+          event_type_param: string
+          ip_address_param?: string
+          severity_param?: string
+          target_user_id_param?: string
+          user_agent_param?: string
+          user_id_param?: string
+        }
+        Returns: string
       }
       log_wallet_transaction: {
         Args: {
