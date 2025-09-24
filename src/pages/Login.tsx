@@ -8,26 +8,51 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
+import { loginSchema } from '@/lib/validation';
+import { useSecurityAuditLogger } from '@/components/security/SecurityAuditLogger';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { logSecurityEvent } = useSecurityAuditLogger();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setValidationErrors({});
 
     try {
+      // Validate input
+      const validationResult = loginSchema.safeParse({ email, password });
+      if (!validationResult.success) {
+        const errors: Record<string, string> = {};
+        validationResult.error.issues.forEach((error) => {
+          errors[error.path[0] as string] = error.message;
+        });
+        setValidationErrors(errors);
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+        email: validationResult.data.email,
+        password: validationResult.data.password,
       });
 
       if (error) {
+        // Log failed login attempt
+        await logSecurityEvent({
+          event_type: 'failed_login',
+          details: {
+            email: validationResult.data.email,
+            error_message: error.message
+          }
+        });
+
         toast({
           title: "Login Failed",
           description: error.message,
@@ -41,6 +66,16 @@ const Login = () => {
         navigate('/');
       }
     } catch (error: any) {
+      // Log security event for unexpected errors
+      await logSecurityEvent({
+        event_type: 'failed_login',
+        details: {
+          email,
+          error_type: 'unexpected_error',
+          error_message: error.message
+        }
+      });
+
       toast({
         title: "Error",
         description: "An unexpected error occurred. Please try again.",
@@ -71,7 +106,11 @@ const Login = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className={validationErrors.email ? "border-destructive" : ""}
               />
+              {validationErrors.email && (
+                <p className="text-sm text-destructive">{validationErrors.email}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -84,7 +123,7 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="pr-10"
+                  className={`pr-10 ${validationErrors.password ? "border-destructive" : ""}`}
                 />
                 <Button
                   type="button"
@@ -96,6 +135,9 @@ const Login = () => {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
+              {validationErrors.password && (
+                <p className="text-sm text-destructive">{validationErrors.password}</p>
+              )}
             </div>
 
             <div className="text-right">

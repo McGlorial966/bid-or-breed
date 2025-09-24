@@ -3,7 +3,6 @@ import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AdminInvitations from './AdminInvitations';
 import AdminApprovalRequests from './AdminApprovalRequests';
-import AdminPromotion from './AdminPromotion';
 
 const AdminUserManagement = () => {
   return (
@@ -16,10 +15,9 @@ const AdminUserManagement = () => {
       </div>
 
       <Tabs defaultValue="invitations" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="invitations">Send Invitations</TabsTrigger>
           <TabsTrigger value="approvals">Approval Requests</TabsTrigger>
-          <TabsTrigger value="promotion">User Promotion</TabsTrigger>
         </TabsList>
         
         <TabsContent value="invitations" className="mt-6">
@@ -28,10 +26,6 @@ const AdminUserManagement = () => {
         
         <TabsContent value="approvals" className="mt-6">
           <AdminApprovalRequests />
-        </TabsContent>
-        
-        <TabsContent value="promotion" className="mt-6">
-          <AdminPromotion />
         </TabsContent>
       </Tabs>
     </div>
