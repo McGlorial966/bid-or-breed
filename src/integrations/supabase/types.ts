@@ -1675,6 +1675,35 @@ export type Database = {
           },
         ]
       }
+      user_favorites: {
+        Row: {
+          animal_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          animal_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          animal_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_favorites_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_follows: {
         Row: {
           created_at: string | null
@@ -2123,6 +2152,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_animal_with_images: {
+        Args: { animal_row: Database["public"]["Tables"]["animals"]["Row"] }
+        Returns: Json
+      }
       get_public_business_info: {
         Args: { business_id_param: string }
         Returns: {
