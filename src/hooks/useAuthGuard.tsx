@@ -20,25 +20,27 @@ export const useAuthGuard = () => {
       return false;
     }
 
-    if (requiredRole && profile?.account_type !== requiredRole) {
-      // Log security event for insufficient permissions
-      console.warn(`[SECURITY] Insufficient permissions: User ${profile?.id} (${profile?.account_type}) attempted ${actionName} requiring ${requiredRole}`);
-      toast({
-        title: "Insufficient permissions",
-        description: `You need ${requiredRole} access to ${actionName}`,
-        variant: "destructive",
-      });
-      navigate('/');
-      return false;
-    }
-    
-    // Validate admin access more strictly
-    if (requiredRole === 'admin') {
-      if (!profile?.account_type || profile.account_type !== 'admin') {
-        console.error(`[SECURITY] Admin access denied for user ${profile?.id}`);
+    // Check roles from user_roles table instead of account_type
+    if (requiredRole) {
+      const hasRequiredRole = profile?.roles?.includes(requiredRole) || false;
+      
+      // Special handling for admin role - use is_admin flag
+      if (requiredRole === 'admin') {
+        if (!profile?.is_admin) {
+          console.warn(`[SECURITY] Admin access denied for user ${profile?.id}`);
+          toast({
+            title: "Access Denied",
+            description: "Administrative access required",
+            variant: "destructive",
+          });
+          navigate('/');
+          return false;
+        }
+      } else if (!hasRequiredRole) {
+        console.warn(`[SECURITY] Insufficient permissions: User ${profile?.id} attempted ${actionName} requiring ${requiredRole}`);
         toast({
-          title: "Access Denied",
-          description: "Administrative access required",
+          title: "Insufficient permissions",
+          description: `You need ${requiredRole} access to ${actionName}`,
           variant: "destructive",
         });
         navigate('/');

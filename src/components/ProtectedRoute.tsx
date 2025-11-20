@@ -18,8 +18,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole 
     return <Navigate to="/login" replace />;
   }
 
-  if (requiredRole && profile?.account_type !== requiredRole) {
-    return <Navigate to="/" replace />;
+  // Check role from user_roles table instead of account_type
+  if (requiredRole) {
+    const hasRequiredRole = requiredRole === 'admin' 
+      ? profile?.is_admin 
+      : profile?.roles?.includes(requiredRole);
+    
+    if (!hasRequiredRole) {
+      return <Navigate to="/" replace />;
+    }
   }
   
   return <>{children}</>;
