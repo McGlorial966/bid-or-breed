@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/hooks/use-toast';
-import { Shield, AlertTriangle, Clock, CheckCircle2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SecurityEvent {
   event_type: 'login' | 'logout' | 'failed_login' | 'admin_access' | 'data_access' | 'permission_denied' | 'suspicious_activity' | 'password_change' | 'profile_update';
@@ -17,46 +16,22 @@ export const useSecurityAuditLogger = () => {
 
   const logSecurityEvent = async (event: SecurityEvent) => {
     try {
-      const timestamp = new Date().toISOString();
-      const auditLog = {
-        timestamp,
-        user_id: event.user_id || user?.id,
-        account_type: profile?.account_type,
-        event_type: event.event_type,
-        details: event.details,
-        ip_address: event.ip_address || 'unknown',
-        user_agent: event.user_agent || navigator.userAgent,
-        severity: event.severity || 'medium',
-      };
+      // Use the secure database logging via RPC function
+      const { error } = await supabase.rpc('log_security_event', {
+        event_type_param: event.event_type,
+        user_id_param: event.user_id || user?.id,
+        target_user_id_param: event.details?.target_user_id,
+        details_param: event.details || {},
+        severity_param: event.severity || 'medium',
+        ip_address_param: event.ip_address || 'unknown',
+        user_agent_param: event.user_agent || navigator.userAgent
+      });
 
-      // Log to console with structured format
-      const logLevel = event.severity === 'critical' ? 'error' : 
-                      event.severity === 'high' ? 'warn' : 'info';
-      console[logLevel]('[SECURITY AUDIT]', auditLog);
-
-      // Store critical events in database for compliance
-      if (['failed_login', 'permission_denied', 'admin_access', 'suspicious_activity'].includes(event.event_type)) {
-        // In production, you would create a secure audit table
-        // For now, we'll use browser storage for demonstration
-        const auditKey = `security_audit_${timestamp}_${event.event_type}`;
-        sessionStorage.setItem(auditKey, JSON.stringify(auditLog));
-        
-        // Clean up old audit logs (keep last 50)
-        const keys = Object.keys(sessionStorage).filter(key => key.startsWith('security_audit_'));
-        if (keys.length > 50) {
-          keys.sort().slice(0, keys.length - 50).forEach(key => {
-            sessionStorage.removeItem(key);
-          });
-        }
-      }
-
-      // Send real-time alerts for critical events
-      if (event.severity === 'critical') {
-        console.error('🚨 CRITICAL SECURITY EVENT DETECTED 🚨', auditLog);
-        // In production, this would trigger real-time alerts
+      if (error) {
+        console.error('[SECURITY] Failed to log audit event:', error);
       }
     } catch (error) {
-      console.error('Failed to log security event:', error);
+      console.error('[SECURITY] Failed to log security event:', error);
     }
   };
 

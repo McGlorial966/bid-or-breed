@@ -12,6 +12,9 @@ interface PasswordResetRequest {
   email: string;
 }
 
+// Email validation regex
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -27,29 +30,64 @@ const handler = async (req: Request): Promise<Response> => {
     
     const { email }: PasswordResetRequest = await req.json();
 
-    if (!email) {
+    // Input validation
+    if (!email || typeof email !== 'string') {
       return new Response(
-        JSON.stringify({ error: 'Email is required' }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        JSON.stringify({ 
+          error: 'Email is required',
+          success: false 
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       );
     }
 
-    console.log('Processing password reset request for:', email);
+    // Validate email format
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(trimmedEmail) || trimmedEmail.length > 255) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid email format',
+          success: false 
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
 
     // Generate reset token using our database function
     const { data: tokenData, error: tokenError } = await supabase
-      .rpc('create_password_reset_token', { user_email: email });
+      .rpc('create_password_reset_token', { user_email: trimmedEmail });
 
     if (tokenError) {
-      console.error('Error creating reset token:', tokenError);
+      // Log error but return generic message to prevent email enumeration
+      console.error('Error generating reset token:', tokenError);
       return new Response(
-        JSON.stringify({ error: 'User not found or unable to create reset token' }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        JSON.stringify({ 
+          message: 'If an account exists with this email, a password reset link has been sent.',
+          success: true
+        }),
+        { 
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
+    if (!tokenData || !tokenData.token) {
+      // Return generic message to prevent email enumeration
+      return new Response(
+        JSON.stringify({ 
+          message: 'If an account exists with this email, a password reset link has been sent.',
+          success: true
+        }),
+        { 
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         }
       );
     }
@@ -57,12 +95,10 @@ const handler = async (req: Request): Promise<Response> => {
     const resetToken = tokenData;
     const resetUrl = `${req.headers.get('origin')}/reset-password/${resetToken}`;
 
-    console.log('Generated reset URL:', resetUrl);
-
     // Send password reset email
     const emailResponse = await resend.emails.send({
       from: 'Bid & Breed <noreply@bidandbreed.com>',
-      to: [email],
+      to: [trimmedEmail],
       subject: 'Reset Your Bid & Breed Password',
       html: `
         <div style="max-width: 600px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;">
@@ -117,23 +153,29 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log('Password reset email sent successfully:', emailResponse);
-
+    // Return generic success message to prevent email enumeration
     return new Response(
-      JSON.stringify({ message: 'Password reset email sent successfully' }),
-      {
+      JSON.stringify({ 
+        message: 'If an account exists with this email, a password reset link has been sent.',
+        success: true
+      }),
+      { 
         status: 200,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       }
     );
 
   } catch (error: any) {
-    console.error('Error in send-password-reset function:', error);
+    console.error('Unexpected error:', error);
+    // Return generic error to prevent information leakage
     return new Response(
-      JSON.stringify({ error: error.message || 'Internal server error' }),
-      {
+      JSON.stringify({ 
+        error: 'An error occurred processing your request',
+        success: false
+      }),
+      { 
         status: 500,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       }
     );
   }

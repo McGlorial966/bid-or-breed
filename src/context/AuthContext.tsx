@@ -16,6 +16,8 @@ type UserProfile = {
   preferred_currency: string | null;
   created_at: string;
   updated_at: string;
+  roles?: string[]; // User roles from user_roles table
+  is_admin?: boolean; // Computed from roles
 } | null;
 
 interface AuthContextType {
@@ -59,6 +61,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw error;
       }
       
+      // Fetch user roles from user_roles table
+      const { data: rolesData } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId);
+      
+      const roles = rolesData?.map(r => r.role) || [];
+      const is_admin = roles.includes('admin');
+      
       const profileData = {
         id: data.id,
         email: data.email,
@@ -69,7 +80,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         address: data.address,
         preferred_currency: data.preferred_currency,
         created_at: data.created_at,
-        updated_at: data.updated_at
+        updated_at: data.updated_at,
+        roles,
+        is_admin
       };
       
       setProfile(profileData);

@@ -25,8 +25,13 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     );
   }
 
-  if (!isAuthenticated || profile?.account_type !== 'admin') {
+  if (!isAuthenticated) {
     return <Navigate to="/admin/login" replace />;
+  }
+
+  // Check admin role from user_roles table instead of account_type
+  if (!profile?.is_admin) {
+    return <Navigate to="/" replace />;
   }
 
   return (
