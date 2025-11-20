@@ -2164,10 +2164,7 @@ export type Database = {
         Args: { user_id_param: string }
         Returns: number
       }
-      is_legitimate_admin: {
-        Args: { user_id: string }
-        Returns: boolean
-      }
+      is_legitimate_admin: { Args: { user_id: string }; Returns: boolean }
       log_security_event: {
         Args: {
           details_param?: Json
