@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import ResponsiveLayout from '../components/ResponsiveLayout';
 import GlassNavbar from '../components/GlassNavbar';
 import AnimalFilters from '../components/AnimalFilters';
@@ -16,62 +16,19 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-
-// Mock data - In real app, this would come from Supabase
-const mockAnimals = [
-  {
-    id: '1',
-    name: 'Bella',
-    species: 'dog',
-    breed: 'Golden Retriever',
-    age_months: 24,
-    price: 1500,
-    images: ['/placeholder.svg'],
-    gender: 'Female',
-    location: 'Austin, TX',
-    breeder_name: 'Golden Hearts Kennel',
-    health_status: 'excellent',
-    views_count: 156,
-    created_at: '2025-01-01T00:00:00Z'
-  },
-  {
-    id: '2',
-    name: 'Max',
-    species: 'dog',
-    breed: 'Labrador',
-    age_months: 18,
-    price: 1200,
-    images: ['/placeholder.svg'],
-    gender: 'Male',
-    location: 'Dallas, TX',
-    breeder_name: 'Lab Love Breeders',
-    health_status: 'good',
-    views_count: 89,
-    created_at: '2025-01-02T00:00:00Z'
-  },
-  {
-    id: '3',
-    name: 'Luna',
-    species: 'cat',
-    breed: 'Persian',
-    age_months: 12,
-    price: 800,
-    images: ['/placeholder.svg'],
-    gender: 'Female',
-    location: 'Houston, TX',
-    breeder_name: 'Persian Paradise',
-    health_status: 'excellent',
-    views_count: 234,
-    created_at: '2025-01-05T00:00:00Z'
-  }
-];
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
+import { toast } from 'sonner';
 
 const Animals = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [activeTab, setActiveTab] = useState('all');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [animals, setAnimals] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   
   // Filter states
   const [searchTerm, setSearchTerm] = useState('');
@@ -79,16 +36,115 @@ const Animals = () => {
   const [selectedBreed, setSelectedBreed] = useState('all');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });
 
+  // Fetch animals from Supabase
+  useEffect(() => {
+    fetchAnimals();
+  }, []);
+
+  // Fetch user favorites
+  useEffect(() => {
+    if (user) {
+      fetchFavorites();
+    }
+  }, [user]);
+
+  const fetchAnimals = async () => {
+    try {
+      setIsLoading(true);
+      const { data, error } = await supabase
+        .from('animals')
+        .select(`
+          *,
+          profiles:breeder_id (
+            full_name,
+            city,
+            state
+          )
+        `)
+        .eq('status', 'available')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Transform data to match expected format
+      const transformedAnimals = data?.map(animal => ({
+        ...animal,
+        images: ['/placeholder.svg'], // TODO: Fetch from storage when implemented
+        location: animal.profiles?.city && animal.profiles?.state 
+          ? `${animal.profiles.city}, ${animal.profiles.state}` 
+          : 'Location not specified',
+        breeder_name: animal.profiles?.full_name || 'Unknown Breeder'
+      })) || [];
+
+      setAnimals(transformedAnimals);
+    } catch (error) {
+      console.error('Error fetching animals:', error);
+      toast.error('Failed to load animals');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchFavorites = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('user_favorites')
+        .select('animal_id')
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      setFavorites(data?.map(fav => fav.animal_id) || []);
+    } catch (error) {
+      console.error('Error fetching favorites:', error);
+    }
+  };
+
   const handleSearch = (query: string) => {
     setSearchTerm(query);
   };
 
-  const toggleFavorite = (animalId: string) => {
-    setFavorites(prev => 
-      prev.includes(animalId) 
-        ? prev.filter(id => id !== animalId)
-        : [...prev, animalId]
-    );
+  const toggleFavorite = async (animalId: string) => {
+    if (!user) {
+      toast.error('Please sign in to save favorites');
+      return;
+    }
+
+    const isFavorited = favorites.includes(animalId);
+
+    try {
+      if (isFavorited) {
+        // Remove from favorites
+        const { error } = await supabase
+          .from('user_favorites')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('animal_id', animalId);
+
+        if (error) throw error;
+
+        setFavorites(prev => prev.filter(id => id !== animalId));
+        toast.success('Removed from favorites');
+      } else {
+        // Add to favorites
+        const { error } = await supabase
+          .from('user_favorites')
+          .insert({
+            user_id: user.id,
+            animal_id: animalId
+          });
+
+        if (error) throw error;
+
+        setFavorites(prev => [...prev, animalId]);
+        toast.success('Added to favorites');
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+      toast.error('Failed to update favorites');
+    }
   };
 
   const getActiveFilters = () => {
@@ -115,7 +171,7 @@ const Animals = () => {
   };
 
   const filteredAnimals = useMemo(() => {
-    let filtered = mockAnimals;
+    let filtered = animals;
 
     // Filter by tab
     if (activeTab === 'favorites') {
@@ -158,7 +214,7 @@ const Animals = () => {
     }
 
     return filtered;
-  }, [mockAnimals, activeTab, favorites, searchTerm, selectedSpecies, selectedBreed, priceRange]);
+  }, [animals, activeTab, favorites, searchTerm, selectedSpecies, selectedBreed, priceRange]);
 
   return (
     <ResponsiveLayout>
@@ -257,38 +313,47 @@ const Animals = () => {
           </div>
 
           <TabsContent value={activeTab} className="mt-6">
-            {/* Results Count */}
-            <div className="mb-4">
-              <p className="text-sm text-gray-600">
-                {filteredAnimals.length} animals found
-              </p>
-            </div>
-
-            {/* Animals Grid/List */}
-            <div className={
-              viewMode === 'grid' 
-                ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' 
-                : 'space-y-4'
-            }>
-              {filteredAnimals.map((animal) => (
-                <EnhancedAnimalCard
-                  key={animal.id}
-                  animal={animal}
-                  onViewDetails={(id) => navigate(`/animals/${id}`)}
-                  onToggleFavorite={toggleFavorite}
-                  isFavorite={favorites.includes(animal.id)}
-                />
-              ))}
-            </div>
-
-            {/* Empty State */}
-            {filteredAnimals.length === 0 && (
+            {/* Loading State */}
+            {isLoading ? (
               <div className="text-center py-12">
-                <p className="text-gray-500 mb-4">No animals found matching your criteria</p>
-                <Button onClick={clearAllFilters} variant="outline">
-                  Clear Filters
-                </Button>
+                <p className="text-gray-500">Loading animals...</p>
               </div>
+            ) : (
+              <>
+                {/* Results Count */}
+                <div className="mb-4">
+                  <p className="text-sm text-gray-600">
+                    {filteredAnimals.length} animals found
+                  </p>
+                </div>
+
+                {/* Animals Grid/List */}
+                <div className={
+                  viewMode === 'grid' 
+                    ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' 
+                    : 'space-y-4'
+                }>
+                  {filteredAnimals.map((animal) => (
+                    <EnhancedAnimalCard
+                      key={animal.id}
+                      animal={animal}
+                      onViewDetails={(id) => navigate(`/animals/${id}`)}
+                      onToggleFavorite={toggleFavorite}
+                      isFavorite={favorites.includes(animal.id)}
+                    />
+                  ))}
+                </div>
+
+                {/* Empty State */}
+                {filteredAnimals.length === 0 && (
+                  <div className="text-center py-12">
+                    <p className="text-gray-500 mb-4">No animals found matching your criteria</p>
+                    <Button onClick={clearAllFilters} variant="outline">
+                      Clear Filters
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
         </Tabs>
