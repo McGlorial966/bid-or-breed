@@ -1,1 +1,10 @@
 project_id = "bwhwgakgzvupxdemmbml"
+
+[functions.place-bid]
+verify_jwt = true
+
+[functions.process-auction-status]
+verify_jwt = false
+
+[functions."process-auction-status".cron]
+schedule = "* * * * *"
