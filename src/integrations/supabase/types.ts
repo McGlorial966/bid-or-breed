@@ -331,6 +331,35 @@ export type Database = {
           },
         ]
       }
+      auction_watchers: {
+        Row: {
+          auction_id: string
+          created_at: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          auction_id: string
+          created_at?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          auction_id?: string
+          created_at?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_watchers_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auctions: {
         Row: {
           animal_id: string
@@ -2156,6 +2185,11 @@ export type Database = {
         Args: { animal_row: Database["public"]["Tables"]["animals"]["Row"] }
         Returns: Json
       }
+      get_auction_bid_history: {
+        Args: { auction_id_param: string }
+        Returns: Json
+      }
+      get_auction_details: { Args: { auction_id_param: string }; Returns: Json }
       get_public_business_info: {
         Args: { business_id_param: string }
         Returns: {
@@ -2259,6 +2293,16 @@ export type Database = {
           p_wallet_id: string
         }
         Returns: string
+      }
+      place_bid: {
+        Args: {
+          amount_param: number
+          auction_id_param: string
+          auto_bid_limit_param?: number
+          bidder_id_param: string
+          is_auto_bid_param?: boolean
+        }
+        Returns: Json
       }
       user_can_access_chat_room: {
         Args: { room_id_param: string; user_id_param: string }

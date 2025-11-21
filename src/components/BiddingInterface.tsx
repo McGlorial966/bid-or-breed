@@ -6,19 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Gavel, Clock, Users, DollarSign, TrendingUp } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { useBidHistory, usePlaceBid } from '@/hooks/useBidding';
 
 interface BiddingInterfaceProps {
   auctionId: string;
   currentBid: number;
   minBidIncrement: number;
   timeRemaining: string;
-  bidHistory: Array<{
-    id: string;
-    bidder: string;
-    amount: number;
-    timestamp: string;
-  }>;
   isLive: boolean;
 }
 
@@ -27,32 +21,34 @@ const BiddingInterface = ({
   currentBid,
   minBidIncrement,
   timeRemaining,
-  bidHistory,
   isLive
 }: BiddingInterfaceProps) => {
   const [bidAmount, setBidAmount] = useState(currentBid + minBidIncrement);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { toast } = useToast();
+  
+  const { data: bidHistory = [], isLoading: isLoadingHistory } = useBidHistory(auctionId);
+  const { placeBid, isSubmitting } = usePlaceBid();
+
+  useEffect(() => {
+    setBidAmount(currentBid + minBidIncrement);
+  }, [currentBid, minBidIncrement]);
 
   const handlePlaceBid = async () => {
-    if (bidAmount <= currentBid) {
-      toast({
-        title: "Invalid Bid",
-        description: `Bid must be at least $${currentBid + minBidIncrement}`,
-        variant: "destructive"
-      });
-      return;
-    }
+    await placeBid(auctionId, bidAmount);
+  };
 
-    setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      toast({
-        title: "Bid Placed Successfully!",
-        description: `Your bid of $${bidAmount} has been placed.`,
-      });
-      setIsSubmitting(false);
-    }, 1000);
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const minutes = Math.floor(diff / 60000);
+    
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    
+    return date.toLocaleDateString();
   };
 
   return (
@@ -76,9 +72,11 @@ const BiddingInterface = ({
               <div className="text-sm text-gray-600">Time Left</div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
             <div className="text-center p-3 bg-green-50 rounded-lg">
-              <div className="text-xl font-bold text-green-600">{bidHistory.length}</div>
+              <div className="text-xl font-bold text-green-600">
+                {isLoadingHistory ? '...' : bidHistory.length}
+              </div>
               <div className="text-sm text-gray-600">Total Bids</div>
             </div>
             <div className="text-center p-3 bg-gray-50 rounded-lg">
@@ -131,22 +129,36 @@ const BiddingInterface = ({
         </CardHeader>
         <CardContent className="pt-0">
           <div className="space-y-3 max-h-60 overflow-y-auto">
-            {bidHistory.slice(0, 5).map((bid) => (
-              <div key={bid.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="text-xs">{bid.bidder.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="font-medium text-sm">{bid.bidder}</div>
-                    <div className="text-xs text-gray-600">{bid.timestamp}</div>
+            {isLoadingHistory ? (
+              <div className="text-center text-gray-500 py-4">Loading bids...</div>
+            ) : bidHistory.length === 0 ? (
+              <div className="text-center text-gray-500 py-4">No bids yet. Be the first!</div>
+            ) : (
+              bidHistory.slice(0, 10).map((bid) => (
+                <div key={bid.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={bid.bidder.profile_image_url} />
+                      <AvatarFallback className="text-xs">
+                        {bid.bidder.full_name.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="font-medium text-sm">{bid.bidder.full_name}</div>
+                      <div className="text-xs text-gray-600">
+                        {formatTimestamp(bid.created_at)}
+                        {bid.is_auto_bid && (
+                          <span className="ml-1 text-blue-600">(Auto)</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-lg font-bold text-bidbreed-purple">
+                    ${bid.amount.toLocaleString()}
                   </div>
                 </div>
-                <div className="text-lg font-bold text-bidbreed-purple">
-                  ${bid.amount}
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>
