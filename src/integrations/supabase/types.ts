@@ -1424,6 +1424,27 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_views: {
+        Row: {
+          id: string
+          profile_id: string
+          viewed_at: string | null
+          viewer_id: string | null
+        }
+        Insert: {
+          id?: string
+          profile_id: string
+          viewed_at?: string | null
+          viewer_id?: string | null
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          viewed_at?: string | null
+          viewer_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_type: string | null
@@ -1703,6 +1724,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_activities: {
+        Row: {
+          activity_type: string
+          amount: number | null
+          created_at: string | null
+          description: string
+          id: string
+          metadata: Json | null
+          related_id: string | null
+          related_user_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          activity_type: string
+          amount?: number | null
+          created_at?: string | null
+          description: string
+          id?: string
+          metadata?: Json | null
+          related_id?: string | null
+          related_user_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          activity_type?: string
+          amount?: number | null
+          created_at?: string | null
+          description?: string
+          id?: string
+          metadata?: Json | null
+          related_id?: string | null
+          related_user_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_favorites: {
         Row: {
@@ -2276,6 +2336,19 @@ export type Database = {
           target_user_id_param?: string
           user_agent_param?: string
           user_id_param?: string
+        }
+        Returns: string
+      }
+      log_user_activity: {
+        Args: {
+          p_activity_type: string
+          p_amount?: number
+          p_description: string
+          p_metadata?: Json
+          p_related_id?: string
+          p_related_user_id?: string
+          p_title: string
+          p_user_id: string
         }
         Returns: string
       }
