@@ -6,26 +6,26 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
 import AccountTypeSelector from './AccountTypeSelector';
 import SubscriptionManager from './SubscriptionManager';
 import QuickStatsCard from './QuickStatsCard';
-import ActivityFeed, { sampleActivities } from './ActivityFeed';
 import DigitalWallet from './DigitalWallet';
 import ProfilePhotoUpload from './ProfilePhotoUpload';
+import RewardsSystem from './RewardsSystem';
+import { useProfileStats } from '@/hooks/useProfileStats';
+import { useUserActivities } from '@/hooks/useUserActivities';
 import { 
   User, 
   MapPin, 
   Phone, 
-  Mail, 
   Edit, 
   Save, 
   X,
   Heart,
   Eye,
-  MessageCircle,
-  Gavel,
-  Award,
-  Camera,
+  FileText,
+  Users,
   Wallet,
   Trophy,
   Settings
@@ -35,7 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 const ProfilePage = () => {
-  const { profile, isAuthenticated, updateAccountType, refreshProfile } = useAuth();
+  const { profile, user, isAuthenticated, updateAccountType, refreshProfile } = useAuth();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -46,9 +46,13 @@ const ProfilePage = () => {
     full_name: profile?.full_name || '',
     phone: profile?.phone || '',
     bio: '',
-    location: '',
+    location: profile?.address || '',
     website: ''
   });
+
+  // Real-time stats and activities
+  const { stats, isLoading: statsLoading } = useProfileStats(user?.id);
+  const { activities, isLoading: activitiesLoading } = useUserActivities(user?.id, 10);
 
   const handleSaveProfile = async () => {
     if (!profile?.id) return;
@@ -61,7 +65,8 @@ const ProfilePage = () => {
           full_name: editForm.full_name,
           phone: editForm.phone,
           bio: editForm.bio,
-          address: editForm.location
+          address: editForm.location,
+          website_url: editForm.website
         })
         .eq('id', profile.id);
 
@@ -116,6 +121,19 @@ const ProfilePage = () => {
     }
   };
 
+  const getTimeAgo = (timestamp: string) => {
+    const now = new Date();
+    const time = new Date(timestamp);
+    const diff = now.getTime() - time.getTime();
+    const minutes = Math.floor(diff / (1000 * 60));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${days}d ago`;
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -143,7 +161,7 @@ const ProfilePage = () => {
               ) : (
                 <div className="relative">
                   <Avatar className="h-24 w-24">
-                    <AvatarImage src={profile?.profile_image_url || '/placeholder.svg'} />
+                    <AvatarImage src={profile?.profile_image_url || ''} key={profile?.profile_image_url} />
                     <AvatarFallback className="text-2xl">
                       {profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || 'U'}
                     </AvatarFallback>
@@ -158,7 +176,7 @@ const ProfilePage = () => {
                   <h1 className="text-2xl font-bold">
                     {profile?.full_name || 'User Profile'}
                   </h1>
-                  <p className="text-gray-600">{profile?.email}</p>
+                  <p className="text-muted-foreground">{profile?.email}</p>
                 </div>
                 
                 <div className="flex items-center space-x-2 mt-2 sm:mt-0">
@@ -217,7 +235,7 @@ const ProfilePage = () => {
                   />
                   <Button 
                     onClick={handleSaveProfile} 
-                    className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple"
+                    className="bg-primary hover:bg-primary/90"
                     disabled={isSaving}
                   >
                     <Save className="h-4 w-4 mr-2" />
@@ -226,11 +244,11 @@ const ProfilePage = () => {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="flex items-center text-gray-600">
+                  <div className="flex items-center text-muted-foreground">
                     <Phone className="h-4 w-4 mr-2" />
                     <span>{profile?.phone || 'No phone number'}</span>
                   </div>
-                  <div className="flex items-center text-gray-600">
+                  <div className="flex items-center text-muted-foreground">
                     <MapPin className="h-4 w-4 mr-2" />
                     <span>{profile?.address || 'No location set'}</span>
                   </div>
@@ -240,6 +258,49 @@ const ProfilePage = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Quick Stats - Real-time data */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {statsLoading ? (
+          <>
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i}>
+                <CardContent className="p-4">
+                  <Skeleton className="h-4 w-20 mb-2" />
+                  <Skeleton className="h-8 w-12" />
+                </CardContent>
+              </Card>
+            ))}
+          </>
+        ) : (
+          <>
+            <QuickStatsCard
+              title="Posts"
+              value={stats.posts}
+              icon={<FileText className="h-4 w-4" />}
+              color="text-blue-500"
+            />
+            <QuickStatsCard
+              title="Profile Views"
+              value={stats.profileViews}
+              icon={<Eye className="h-4 w-4" />}
+              color="text-green-500"
+            />
+            <QuickStatsCard
+              title="Favorites"
+              value={stats.favorites}
+              icon={<Heart className="h-4 w-4" />}
+              color="text-red-500"
+            />
+            <QuickStatsCard
+              title="Followers"
+              value={stats.followers}
+              icon={<Users className="h-4 w-4" />}
+              color="text-purple-500"
+            />
+          </>
+        )}
+      </div>
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="profile" className="space-y-6">
@@ -264,35 +325,6 @@ const ProfilePage = () => {
 
         <TabsContent value="profile">
           <div className="space-y-6">
-            {/* Quick Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <QuickStatsCard
-                title="Profile Views"
-                value="1.2K"
-                change={{ value: 12, type: 'increase', period: 'last week' }}
-                icon={<Eye className="h-4 w-4" />}
-              />
-              <QuickStatsCard
-                title="Posts"
-                value="23"
-                change={{ value: 8, type: 'increase', period: 'last month' }}
-                icon={<MessageCircle className="h-4 w-4" />}
-              />
-              <QuickStatsCard
-                title="Favorites"
-                value="156"
-                icon={<Heart className="h-4 w-4" />}
-                color="text-red-500"
-              />
-              <QuickStatsCard
-                title="Auctions Won"
-                value="5"
-                change={{ value: 2, type: 'increase', period: 'last month' }}
-                icon={<Gavel className="h-4 w-4" />}
-                color="text-green-500"
-              />
-            </div>
-
             {/* Account Type Selection */}
             <Card>
               <CardHeader>
@@ -304,8 +336,8 @@ const ProfilePage = () => {
                   onSelectType={handleAccountTypeSelect}
                 />
                 {selectedAccountType !== profile?.account_type && (
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                    <p className="text-sm text-blue-800 mb-3">
+                  <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                    <p className="text-sm text-blue-800 dark:text-blue-200 mb-3">
                       You've selected a different account type. Click below to update your account.
                     </p>
                     <Button 
@@ -324,23 +356,68 @@ const ProfilePage = () => {
               <SubscriptionManager />
             )}
 
-            {/* Activity Feed */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <ActivityFeed activities={sampleActivities} maxItems={10} />
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recent Interactions</CardTitle>
-                </CardHeader>
-                <CardContent>
+            {/* Activity Feed - Real-time data */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {activitiesLoading ? (
                   <div className="space-y-4">
-                    <div className="text-center py-8 text-gray-500">
-                      <p className="text-sm">No recent interactions</p>
-                    </div>
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="flex items-start gap-3">
+                        <Skeleton className="h-10 w-10 rounded-full" />
+                        <div className="flex-1">
+                          <Skeleton className="h-4 w-3/4 mb-2" />
+                          <Skeleton className="h-3 w-1/2" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+                ) : activities.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>No recent activity yet.</p>
+                    <p className="text-sm mt-1">Your activities will appear here as you use the platform.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {activities.map((activity) => {
+                      const IconComponent = activity.icon;
+                      return (
+                        <div key={activity.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                          <div className={`p-2 rounded-full bg-muted ${activity.color}`}>
+                            <IconComponent className="h-4 w-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-sm">{activity.title}</p>
+                            <p className="text-xs text-muted-foreground">{activity.description}</p>
+                            {activity.user && (
+                              <div className="flex items-center gap-2 mt-1">
+                                <Avatar className="h-5 w-5">
+                                  <AvatarImage src={activity.user.avatar} />
+                                  <AvatarFallback>{activity.user.name[0]}</AvatarFallback>
+                                </Avatar>
+                                <span className="text-xs">{activity.user.name}</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <span className="text-xs text-muted-foreground">
+                              {getTimeAgo(activity.timestamp)}
+                            </span>
+                            {activity.amount && (
+                              <p className="text-sm font-semibold text-green-600">
+                                ${activity.amount.toLocaleString()}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
 
@@ -349,39 +426,7 @@ const ProfilePage = () => {
         </TabsContent>
 
         <TabsContent value="rewards">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Trophy className="h-5 w-5" />
-                  Your Level
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center space-y-4">
-                  <div className="text-4xl font-bold text-yellow-600">Level 1</div>
-                  <p className="text-gray-600">Beginner</p>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-yellow-600 h-2 rounded-full" style={{ width: '20%' }}></div>
-                  </div>
-                  <p className="text-sm text-gray-500">200 XP to next level</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Achievements & Badges</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12 text-gray-500">
-                  <Award className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No achievements yet</p>
-                  <p className="text-sm mt-2">Stay active to earn badges!</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <RewardsSystem />
         </TabsContent>
 
         <TabsContent value="settings">
@@ -408,20 +453,20 @@ const ProfilePage = () => {
                 
                 <div className="space-y-3">
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Full Name</label>
-                    <p className="text-gray-900">{profile?.full_name || 'Not set'}</p>
+                    <label className="text-sm font-medium">Full Name</label>
+                    <p className="text-foreground">{profile?.full_name || 'Not set'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Email</label>
-                    <p className="text-gray-900">{profile?.email}</p>
+                    <label className="text-sm font-medium">Email</label>
+                    <p className="text-foreground">{profile?.email}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Phone</label>
-                    <p className="text-gray-900">{profile?.phone || 'Not set'}</p>
+                    <label className="text-sm font-medium">Phone</label>
+                    <p className="text-foreground">{profile?.phone || 'Not set'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Account Type</label>
-                    <p className="text-gray-900 capitalize">{profile?.account_type?.replace('_', ' ') || 'Not set'}</p>
+                    <label className="text-sm font-medium">Account Type</label>
+                    <p className="text-foreground capitalize">{profile?.account_type?.replace('_', ' ') || 'Not set'}</p>
                   </div>
                 </div>
               </div>

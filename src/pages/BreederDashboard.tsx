@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import ResponsiveLayout from '@/components/ResponsiveLayout';
 import AddAnimalModal from '@/components/AddAnimalModal';
@@ -13,38 +12,24 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building, Calculator } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useBreederDashboardStats } from '@/hooks/useDashboardStats';
 
 const BreederDashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  
-  const [myListings] = useState([
-    {
-      id: '1',
-      title: 'Registered Angus Bull',
-      price: '$5,100',
-      status: 'active',
-      views: 142,
-      inquiries: 8,
-      image: 'https://images.unsplash.com/photo-1493962853295-0fd70327578a'
-    }
-  ]);
 
   const [hasBusinessProfile, setHasBusinessProfile] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
-  const stats = {
-    activeListings: 3,
-    totalEarnings: '$18,950',
-    totalViews: 1234,
-    conversionRate: '12%'
-  };
+  // Real-time stats and listings
+  const { stats, myListings, isLoading: statsLoading } = useBreederDashboardStats();
 
   // Modal states
   const [showAddAnimal, setShowAddAnimal] = useState(false);
@@ -86,7 +71,10 @@ const BreederDashboard = () => {
   };
 
   const handleAnimalAdded = () => {
-    console.log('Animal added successfully');
+    toast({
+      title: "Success",
+      description: "Animal added successfully!"
+    });
   };
 
   const handleBusinessProfileSuccess = () => {
@@ -97,10 +85,23 @@ const BreederDashboard = () => {
     });
   };
 
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'available':
+        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">Available</Badge>;
+      case 'sold':
+        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">Sold</Badge>;
+      case 'reserved':
+        return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">Reserved</Badge>;
+      default:
+        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400">{status}</Badge>;
+    }
+  };
+
   return (
     <ResponsiveLayout showFooter={false}>
       {/* Header Section */}
-      <section className="bg-bidbreed-brand-green text-white py-8">
+      <section className="bg-green-600 text-white py-8">
         <div className="container mx-auto px-4">
           <div className="flex items-center mb-4">
             <Button
@@ -123,14 +124,14 @@ const BreederDashboard = () => {
 
       {/* Business Profile Alert */}
       {!isLoadingProfile && !hasBusinessProfile && (
-        <section className="py-4 bg-yellow-50 border-b">
+        <section className="py-4 bg-yellow-50 dark:bg-yellow-950 border-b">
           <div className="container mx-auto px-4">
-            <Card className="bg-yellow-100 border-yellow-300">
+            <Card className="bg-yellow-100 dark:bg-yellow-900/50 border-yellow-300 dark:border-yellow-700">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold text-yellow-800">Create Your Breeder Profile</h3>
-                    <p className="text-sm text-yellow-700">
+                    <h3 className="font-semibold text-yellow-800 dark:text-yellow-200">Create Your Breeder Profile</h3>
+                    <p className="text-sm text-yellow-700 dark:text-yellow-300">
                       Set up your business profile to appear in the Find Breeders section and attract more customers.
                     </p>
                   </div>
@@ -149,56 +150,72 @@ const BreederDashboard = () => {
       )}
 
       {/* Stats Cards */}
-      <section className="py-6 bg-bidbreed-light-gray">
+      <section className="py-6 bg-muted/50">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-center mb-2">
-                  <BarChart3 className="h-5 w-5 text-bidbreed-purple" />
-                </div>
-                <div className="text-2xl font-bold text-bidbreed-dark-text">{stats.activeListings}</div>
-                <p className="text-sm text-gray-600">Active Listings</p>
-              </CardContent>
-            </Card>
-            
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-center mb-2">
-                  <DollarSign className="h-5 w-5 text-bidbreed-purple" />
-                </div>
-                <div className="text-2xl font-bold text-bidbreed-dark-text">{stats.totalEarnings}</div>
-                <p className="text-sm text-gray-600">Total Earnings</p>
-              </CardContent>
-            </Card>
-            
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-center mb-2">
-                  <Eye className="h-5 w-5 text-bidbreed-purple" />
-                </div>
-                <div className="text-2xl font-bold text-bidbreed-dark-text">{stats.totalViews}</div>
-                <p className="text-sm text-gray-600">Total Views</p>
-              </CardContent>
-            </Card>
-            
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-center mb-2">
-                  <Users className="h-5 w-5 text-bidbreed-purple" />
-                </div>
-                <div className="text-2xl font-bold text-bidbreed-dark-text">{stats.conversionRate}</div>
-                <p className="text-sm text-gray-600">Conversion Rate</p>
-              </CardContent>
-            </Card>
+            {statsLoading ? (
+              <>
+                {[1, 2, 3, 4].map((i) => (
+                  <Card key={i} className="text-center">
+                    <CardContent className="pt-6">
+                      <Skeleton className="h-5 w-5 mx-auto mb-2" />
+                      <Skeleton className="h-8 w-16 mx-auto mb-2" />
+                      <Skeleton className="h-4 w-20 mx-auto" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </>
+            ) : (
+              <>
+                <Card className="text-center">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-center mb-2">
+                      <BarChart3 className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="text-2xl font-bold">{stats.activeListings}</div>
+                    <p className="text-sm text-muted-foreground">Active Listings</p>
+                  </CardContent>
+                </Card>
+                
+                <Card className="text-center">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-center mb-2">
+                      <DollarSign className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="text-2xl font-bold">${stats.totalEarnings.toLocaleString()}</div>
+                    <p className="text-sm text-muted-foreground">Total Earnings</p>
+                  </CardContent>
+                </Card>
+                
+                <Card className="text-center">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-center mb-2">
+                      <Eye className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="text-2xl font-bold">{stats.totalViews.toLocaleString()}</div>
+                    <p className="text-sm text-muted-foreground">Total Views</p>
+                  </CardContent>
+                </Card>
+                
+                <Card className="text-center">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-center mb-2">
+                      <Users className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="text-2xl font-bold">{stats.conversionRate}%</div>
+                    <p className="text-sm text-muted-foreground">Conversion Rate</p>
+                  </CardContent>
+                </Card>
+              </>
+            )}
           </div>
 
           {/* Quick Actions */}
           <div className="mb-8">
-            <h2 className="text-xl font-bold text-bidbreed-dark-text mb-4">Quick Actions</h2>
+            <h2 className="text-xl font-bold mb-4">Quick Actions</h2>
             <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
               <Button 
-                className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple h-16 flex flex-col gap-1 rounded-full"
+                className="h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowAddAnimal(true)}
               >
                 <Plus className="h-5 w-5" />
@@ -206,7 +223,7 @@ const BreederDashboard = () => {
               </Button>
               <Button 
                 variant="outline" 
-                className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
+                className="h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowAnalytics(true)}
               >
                 <BarChart3 className="h-5 w-5" />
@@ -214,7 +231,7 @@ const BreederDashboard = () => {
               </Button>
               <Button 
                 variant="outline" 
-                className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
+                className="h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowSchedule(true)}
               >
                 <Calendar className="h-5 w-5" />
@@ -222,7 +239,7 @@ const BreederDashboard = () => {
               </Button>
               <Button 
                 variant="outline" 
-                className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
+                className="h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowInquiries(true)}
               >
                 <Users className="h-5 w-5" />
@@ -230,7 +247,7 @@ const BreederDashboard = () => {
               </Button>
               <Button 
                 variant="outline" 
-                className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
+                className="h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowDocumentUpload(true)}
               >
                 <FileText className="h-5 w-5" />
@@ -238,7 +255,7 @@ const BreederDashboard = () => {
               </Button>
               <Button 
                 variant="outline" 
-                className="border-bidbreed-purple text-bidbreed-purple hover:bg-bidbreed-purple hover:text-white h-16 flex flex-col gap-1 rounded-full"
+                className="h-16 flex flex-col gap-1 rounded-full"
                 onClick={() => setShowCommissionCalculator(true)}
               >
                 <Calculator className="h-5 w-5" />
@@ -256,55 +273,79 @@ const BreederDashboard = () => {
             </TabsList>
             
             <TabsContent value="listings" className="space-y-4 mt-6">
-              {myListings.map(listing => (
-                <Card key={listing.id}>
-                  <CardContent className="p-4">
-                    <div className="flex flex-col md:flex-row md:items-center gap-4">
-                      <img 
-                        src={listing.image} 
-                        alt={listing.title}
-                        className="w-full md:w-16 h-32 md:h-16 rounded-lg object-cover"
-                      />
-                      <div className="flex-1 space-y-2">
-                        <h3 className="font-semibold text-bidbreed-dark-text text-sm md:text-base">{listing.title}</h3>
-                        <div className="grid grid-cols-3 gap-2 text-xs md:text-sm">
-                          <div>
-                            <p className="text-gray-600">Price</p>
-                            <p className="font-bold text-bidbreed-purple">{listing.price}</p>
-                          </div>
-                          <div>
-                            <p className="text-gray-600">Views</p>
-                            <p className="font-semibold">{listing.views}</p>
-                          </div>
-                          <div>
-                            <p className="text-gray-600">Inquiries</p>
-                            <p className="font-semibold">{listing.inquiries}</p>
+              {statsLoading ? (
+                <div className="space-y-4">
+                  {[1, 2].map((i) => (
+                    <Card key={i}>
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-4">
+                          <Skeleton className="w-16 h-16 rounded-lg" />
+                          <div className="flex-1">
+                            <Skeleton className="h-5 w-48 mb-2" />
+                            <Skeleton className="h-4 w-32" />
                           </div>
                         </div>
-                      </div>
-                      <div className="flex flex-row md:flex-col items-center md:items-end gap-2 mt-2 md:mt-0">
-                        <Badge className="bg-green-100 text-green-800">
-                          {listing.status}
-                        </Badge>
-                        <Button 
-                          size="sm" 
-                          className="bg-bidbreed-purple hover:bg-bidbreed-deep-purple w-full md:w-auto"
-                          onClick={() => handleManageListing(listing.id)}
-                        >
-                          <Eye className="h-4 w-4 mr-1" />
-                          Manage
-                        </Button>
-                      </div>
-                    </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : myListings.length === 0 ? (
+                <Card>
+                  <CardContent className="p-6 text-center">
+                    <Plus className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground">No listings yet.</p>
+                    <Button className="mt-4" onClick={() => setShowAddAnimal(true)}>
+                      Add Your First Animal
+                    </Button>
                   </CardContent>
                 </Card>
-              ))}
+              ) : (
+                myListings.map(listing => (
+                  <Card key={listing.id}>
+                    <CardContent className="p-4">
+                      <div className="flex flex-col md:flex-row md:items-center gap-4">
+                        <div className="w-full md:w-16 h-16 bg-muted rounded-lg flex items-center justify-center">
+                          <Eye className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <div className="flex-1 space-y-2">
+                          <h3 className="font-semibold text-sm md:text-base">{listing.name}</h3>
+                          <div className="grid grid-cols-3 gap-2 text-xs md:text-sm">
+                            <div>
+                              <p className="text-muted-foreground">Price</p>
+                              <p className="font-bold text-primary">${listing.price.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Views</p>
+                              <p className="font-semibold">{listing.views}</p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Inquiries</p>
+                              <p className="font-semibold">{listing.inquiries}</p>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-row md:flex-col items-center md:items-end gap-2 mt-2 md:mt-0">
+                          {getStatusBadge(listing.status)}
+                          <Button 
+                            size="sm" 
+                            onClick={() => handleManageListing(listing.id)}
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            Manage
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </TabsContent>
             
             <TabsContent value="records" className="mt-6">
               <Card>
                 <CardContent className="p-6 text-center">
-                  <p className="text-gray-600">Your breeding records and lineage information will appear here.</p>
+                  <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">Your breeding records and lineage information will appear here.</p>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -312,7 +353,11 @@ const BreederDashboard = () => {
             <TabsContent value="analytics" className="mt-6">
               <Card>
                 <CardContent className="p-6 text-center">
-                  <p className="text-gray-600">Detailed analytics and performance metrics will appear here.</p>
+                  <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">Detailed analytics and performance metrics will appear here.</p>
+                  <Button className="mt-4" variant="outline" onClick={() => setShowAnalytics(true)}>
+                    View Analytics
+                  </Button>
                 </CardContent>
               </Card>
             </TabsContent>

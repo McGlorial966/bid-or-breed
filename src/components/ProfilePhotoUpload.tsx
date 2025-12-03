@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -55,12 +54,12 @@ const ProfilePhotoUpload: React.FC<ProfilePhotoUploadProps> = ({
       };
       reader.readAsDataURL(file);
 
-      // Upload to Supabase Storage
+      // Upload to public profile-photos bucket
       const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/profile.${fileExt}`;
+      const fileName = `${user.id}/profile-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
-        .from('verification-documents')
+        .from('profile-photos')
         .upload(fileName, file, {
           cacheControl: '3600',
           upsert: true
@@ -68,20 +67,24 @@ const ProfilePhotoUpload: React.FC<ProfilePhotoUploadProps> = ({
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
+      // Get public URL with cache bust
       const { data: { publicUrl } } = supabase.storage
-        .from('verification-documents')
+        .from('profile-photos')
         .getPublicUrl(fileName);
+
+      const urlWithCacheBust = `${publicUrl}?t=${Date.now()}`;
 
       // Update profile in database
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ profile_image_url: publicUrl })
+        .update({ profile_image_url: urlWithCacheBust })
         .eq('id', user.id);
 
       if (updateError) throw updateError;
 
-      onPhotoUpdate(publicUrl);
+      onPhotoUpdate(urlWithCacheBust);
+      setPreviewUrl(null);
+      
       toast({
         title: "Photo updated",
         description: "Your profile photo has been updated successfully",
@@ -127,17 +130,19 @@ const ProfilePhotoUpload: React.FC<ProfilePhotoUploadProps> = ({
     }
   };
 
+  const displayUrl = previewUrl || currentPhotoUrl;
+
   return (
     <div className="flex flex-col items-center space-y-4">
       <div className="relative">
         <Avatar className="h-24 w-24">
-          <AvatarImage src={previewUrl || currentPhotoUrl || ''} />
-          <AvatarFallback className="text-2xl">
-            <Camera className="h-8 w-8" />
+          <AvatarImage src={displayUrl || ''} key={displayUrl} />
+          <AvatarFallback className="text-2xl bg-muted">
+            <Camera className="h-8 w-8 text-muted-foreground" />
           </AvatarFallback>
         </Avatar>
         
-        {(currentPhotoUrl || previewUrl) && (
+        {displayUrl && (
           <Button
             variant="destructive"
             size="sm"
