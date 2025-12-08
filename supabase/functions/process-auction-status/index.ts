@@ -90,6 +90,11 @@ Deno.serve(async (req) => {
                 type: 'auction_ended',
               },
             ]);
+            
+            // Check and grant achievements for winner and seller
+            console.log(`Checking achievements for winner ${winnerId} and seller ${auction.seller_id}`);
+            await supabase.rpc('check_and_grant_achievements', { user_id_param: winnerId });
+            await supabase.rpc('check_and_grant_achievements', { user_id_param: auction.seller_id });
           }
         }
       }

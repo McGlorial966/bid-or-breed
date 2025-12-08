@@ -2241,6 +2241,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_and_grant_achievements: {
+        Args: { user_id_param: string }
+        Returns: number
+      }
       get_animal_with_images: {
         Args: { animal_row: Database["public"]["Tables"]["animals"]["Row"] }
         Returns: Json

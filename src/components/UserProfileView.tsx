@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useProfileViewTracking } from '@/hooks/useProfileViewTracking';
 import UserPosts from './UserPosts';
 import UserConnections from './UserConnections';
 
@@ -54,6 +55,9 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ userId, onClose, onMe
   const [isLoading, setIsLoading] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
+
+  // Track profile view when visiting another user's profile
+  useProfileViewTracking(userId);
 
   useEffect(() => {
     fetchUserProfile();
