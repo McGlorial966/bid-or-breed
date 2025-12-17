@@ -1,128 +1,184 @@
-
-import React from 'react';
-import Hero from '../components/Hero';
-import FeatureCard from '../components/FeatureCard';
-import TestimonialCard from '../components/TestimonialCard';
-import TrustSafety from '../components/TrustSafety';
-import EducationalCenter from '../components/EducationalCenter';
-import BreederMatchmaking from '../components/BreederMatchmaking';
-import ResponsiveLayout from '../components/ResponsiveLayout';
-import GlassNavbar from '../components/GlassNavbar';
-import PawTrackerMouseTracker from '../components/PawTrackerMouseTracker';
-import { Gavel, Heart, Users, Trophy, Wallet, Camera } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import FeedHeader from '@/components/feed/FeedHeader';
+import FeedNavigation from '@/components/feed/FeedNavigation';
+import VerticalFeed from '@/components/feed/VerticalFeed';
+import VideoUploadModal from '@/components/feed/VideoUploadModal';
+import CreatePostModal from '@/components/CreatePostModal';
+import { useFYPAlgorithm } from '@/hooks/useFYPAlgorithm';
+import { useVideoInteraction } from '@/hooks/useVideoInteraction';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 const Index = () => {
-  const handleSearch = (query: string) => {
-    console.log('Search query:', query);
-    // Implement search functionality
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<'foryou' | 'following' | 'trending'>('foryou');
+  const [showVideoUpload, setShowVideoUpload] = useState(false);
+  const [showCreatePost, setShowCreatePost] = useState(false);
+
+  const {
+    items,
+    isLoading,
+    hasMore,
+    changeFeedType,
+    loadMore,
+    refresh
+  } = useFYPAlgorithm();
+
+  const {
+    likePost,
+    sharePost,
+    savePost,
+    logWatchProgress,
+    logSkip
+  } = useVideoInteraction();
+
+  // Load feed on mount and tab change
+  useEffect(() => {
+    changeFeedType(activeTab);
+  }, [activeTab]);
+
+  const handleTabChange = (tab: 'foryou' | 'following' | 'trending') => {
+    setActiveTab(tab);
   };
 
-  const features = [
-    {
-      icon: <Gavel className="h-6 w-6" />,
-      title: "Live Auctions",
-      description: "Participate in real-time pet auctions with transparent bidding"
-    },
-    {
-      icon: <Heart className="h-6 w-6" />,
-      title: "Quality Pets",
-      description: "Find healthy, well-bred pets from verified breeders"
-    },
-    {
-      icon: <Users className="h-6 w-6" />,
-      title: "Community",
-      description: "Connect with fellow pet lovers and share experiences"
-    },
-    {
-      icon: <Trophy className="h-6 w-6" />,
-      title: "Rewards",
-      description: "Earn points and unlock exclusive discounts"
-    },
-    {
-      icon: <Wallet className="h-6 w-6" />,
-      title: "Digital Wallet",
-      description: "Secure payment system with transaction history"
-    },
-    {
-      icon: <Camera className="h-6 w-6" />,
-      title: "Picture Search",
-      description: "Find pets by uploading photos for visual matching"
-    }
-  ];
+  const handleLike = async (itemId: string) => {
+    await likePost(itemId);
+  };
 
-  const testimonials = [
-    {
-      name: "Sarah Johnson",
-      role: "Dog Breeder",
-      content: "Bid & Breed has revolutionized how I connect with potential pet parents. The platform is trustworthy and easy to use.",
-      rating: 5
-    },
-    {
-      name: "Mike Chen",
-      role: "Pet Owner",
-      content: "Found my perfect companion through the auction system. The whole process was transparent and exciting!",
-      rating: 5
-    },
-    {
-      name: "Emily Rodriguez",
-      role: "Cat Lover",
-      content: "The community features and rewards system make this more than just a marketplace - it's a true pet lover's platform.",
-      rating: 5
+  const handleComment = (itemId: string) => {
+    toast({
+      title: "Comments coming soon",
+      description: "This feature is under development"
+    });
+  };
+
+  const handleShare = async (itemId: string) => {
+    await sharePost(itemId);
+  };
+
+  const handleSave = async (itemId: string) => {
+    await savePost(itemId);
+  };
+
+  const handleAuthorClick = (authorId: string) => {
+    navigate(`/profile/${authorId}`);
+  };
+
+  const handleWatchProgress = (itemId: string, duration: number, percentage: number) => {
+    logWatchProgress(itemId, duration, percentage);
+  };
+
+  const handleComplete = (itemId: string) => {
+    logWatchProgress(itemId, 0, 100);
+  };
+
+  const handleSkip = (itemId: string, watchDuration: number) => {
+    logSkip(itemId, watchDuration);
+  };
+
+  const handleCreatePost = async (post: any) => {
+    if (!user) return;
+
+    try {
+      await supabase.from('community_posts').insert({
+        author_id: user.id,
+        title: post.title || 'New Post',
+        content: post.content,
+        category: 'general',
+        tags: post.tags?.length > 0 ? post.tags : null,
+        images: post.attachments?.length > 0 ? post.attachments : null,
+        content_type: post.attachments?.length > 0 ? 'image' : 'text',
+        status: 'published'
+      });
+
+      toast({
+        title: "Post created!",
+        description: "Your post is now live"
+      });
+
+      refresh();
+    } catch (error) {
+      console.error('Error creating post:', error);
+      toast({
+        title: "Failed to create post",
+        variant: "destructive"
+      });
     }
-  ];
+  };
+
+  const handleCreateClick = () => {
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to create content",
+        variant: "destructive"
+      });
+      navigate('/login');
+      return;
+    }
+    setShowCreatePost(true);
+  };
 
   return (
-    <ResponsiveLayout>
-      <GlassNavbar onSearch={handleSearch} />
+    <div className="h-screen w-full bg-black overflow-hidden relative">
+      {/* Header */}
+      <FeedHeader activeTab={activeTab} onTabChange={handleTabChange} />
+
+      {/* Main Feed */}
+      <VerticalFeed
+        items={items}
+        isLoading={isLoading}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        onLike={handleLike}
+        onComment={handleComment}
+        onShare={handleShare}
+        onSave={handleSave}
+        onAuthorClick={handleAuthorClick}
+        onWatchProgress={handleWatchProgress}
+        onComplete={handleComplete}
+        onSkip={handleSkip}
+      />
+
+      {/* Bottom Navigation */}
+      <FeedNavigation onCreateClick={handleCreateClick} />
+
+      {/* Video Upload Modal */}
+      <VideoUploadModal
+        isOpen={showVideoUpload}
+        onClose={() => setShowVideoUpload(false)}
+        onSuccess={refresh}
+      />
+
+      {/* Create Post Modal */}
+      <CreatePostModal onCreatePost={handleCreatePost}>
+        <span className="hidden" />
+      </CreatePostModal>
       
-      <div className="space-y-8 pb-8">
-        <Hero />
-        
-        <section className="px-4">
-          <h2 className="text-2xl font-bold text-center mb-6">Platform Features</h2>
-          <div className="grid grid-cols-2 gap-4">
-            {features.map((feature, index) => (
-              <FeatureCard
-                key={index}
-                icon={feature.icon}
-                title={feature.title}
-                description={feature.description}
-              />
-            ))}
+      {showCreatePost && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-background rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <CreatePostModal onCreatePost={(post) => {
+              handleCreatePost(post);
+              setShowCreatePost(false);
+            }}>
+              <div className="p-6">
+                <button 
+                  onClick={() => setShowCreatePost(false)}
+                  className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+                >
+                  ✕
+                </button>
+              </div>
+            </CreatePostModal>
           </div>
-        </section>
-
-        <BreederMatchmaking />
-        <TrustSafety />
-        <EducationalCenter />
-
-        <section className="px-4">
-          <h2 className="text-2xl font-bold text-center mb-6">Interactive Paw Tracker</h2>
-          <div className="max-w-4xl mx-auto">
-            <PawTrackerMouseTracker />
-          </div>
-        </section>
-
-        <section className="px-4">
-          <h2 className="text-2xl font-bold text-center mb-6">What People Say</h2>
-          <div className="space-y-4">
-            {testimonials.map((testimonial, index) => (
-              <TestimonialCard
-                key={index}
-                name={testimonial.name}
-                role={testimonial.role}
-                content={testimonial.content}
-                rating={testimonial.rating}
-              />
-            ))}
-          </div>
-        </section>
-        
-        <div className="text-center text-sm text-muted-foreground py-4">
-          Bid and Breed - v1.4.5
         </div>
-      </div>
-    </ResponsiveLayout>
+      )}
+    </div>
   );
 };
 

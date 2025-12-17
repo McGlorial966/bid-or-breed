@@ -795,48 +795,63 @@ export type Database = {
           category: string
           comments_count: number | null
           content: string
+          content_type: string | null
           created_at: string
           id: string
           images: string[] | null
           is_featured: boolean | null
           is_pinned: boolean | null
           likes_count: number | null
+          shares_count: number | null
           status: string
           tags: string[] | null
           title: string
           updated_at: string
+          video_duration: number | null
+          video_thumbnail: string | null
+          video_url: string | null
         }
         Insert: {
           author_id: string
           category: string
           comments_count?: number | null
           content: string
+          content_type?: string | null
           created_at?: string
           id?: string
           images?: string[] | null
           is_featured?: boolean | null
           is_pinned?: boolean | null
           likes_count?: number | null
+          shares_count?: number | null
           status?: string
           tags?: string[] | null
           title: string
           updated_at?: string
+          video_duration?: number | null
+          video_thumbnail?: string | null
+          video_url?: string | null
         }
         Update: {
           author_id?: string
           category?: string
           comments_count?: number | null
           content?: string
+          content_type?: string | null
           created_at?: string
           id?: string
           images?: string[] | null
           is_featured?: boolean | null
           is_pinned?: boolean | null
           likes_count?: number | null
+          shares_count?: number | null
           status?: string
           tags?: string[] | null
           title?: string
           updated_at?: string
+          video_duration?: number | null
+          video_thumbnail?: string | null
+          video_url?: string | null
         }
         Relationships: []
       }
@@ -904,6 +919,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      content_interactions: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string | null
+          id: string
+          interaction_type: string
+          user_id: string
+          watch_duration: number | null
+          watch_percentage: number | null
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          id?: string
+          interaction_type: string
+          user_id: string
+          watch_duration?: number | null
+          watch_percentage?: number | null
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          id?: string
+          interaction_type?: string
+          user_id?: string
+          watch_duration?: number | null
+          watch_percentage?: number | null
+        }
+        Relationships: []
       }
       digital_pet_passports: {
         Row: {
@@ -1814,6 +1862,30 @@ export type Database = {
         }
         Relationships: []
       }
+      user_interests: {
+        Row: {
+          id: string
+          interest_category: string
+          score: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          interest_category: string
+          score?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          interest_category?: string
+          score?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_posts: {
         Row: {
           comments_count: number | null
@@ -2254,6 +2326,29 @@ export type Database = {
         Returns: Json
       }
       get_auction_details: { Args: { auction_id_param: string }; Returns: Json }
+      get_fyp_content: {
+        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
+        Returns: {
+          author_avatar: string
+          author_id: string
+          author_name: string
+          author_type: string
+          comments_count: number
+          content: string
+          content_type: string
+          created_at: string
+          fyp_score: number
+          id: string
+          images: string[]
+          likes_count: number
+          shares_count: number
+          tags: string[]
+          title: string
+          video_duration: number
+          video_thumbnail: string
+          video_url: string
+        }[]
+      }
       get_public_business_info: {
         Args: { business_id_param: string }
         Returns: {
