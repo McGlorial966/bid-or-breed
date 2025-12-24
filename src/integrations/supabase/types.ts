@@ -570,33 +570,46 @@ export type Database = {
       }
       chat_messages: {
         Row: {
+          attachments: Json | null
           content: string
           created_at: string | null
           id: string
           is_deleted: boolean | null
           message_type: string | null
+          reply_to_id: string | null
           room_id: string
           sender_id: string
         }
         Insert: {
+          attachments?: Json | null
           content: string
           created_at?: string | null
           id?: string
           is_deleted?: boolean | null
           message_type?: string | null
+          reply_to_id?: string | null
           room_id: string
           sender_id: string
         }
         Update: {
+          attachments?: Json | null
           content?: string
           created_at?: string | null
           id?: string
           is_deleted?: boolean | null
           message_type?: string | null
+          reply_to_id?: string | null
           room_id?: string
           sender_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "chat_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chat_messages_room_id_fkey"
             columns: ["room_id"]
@@ -618,6 +631,8 @@ export type Database = {
           id: string
           is_active: boolean | null
           joined_at: string | null
+          last_read_at: string | null
+          role: string | null
           room_id: string
           user_id: string
         }
@@ -625,6 +640,8 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           joined_at?: string | null
+          last_read_at?: string | null
+          role?: string | null
           room_id: string
           user_id: string
         }
@@ -632,6 +649,8 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           joined_at?: string | null
+          last_read_at?: string | null
+          role?: string | null
           room_id?: string
           user_id?: string
         }
@@ -655,21 +674,33 @@ export type Database = {
       chat_rooms: {
         Row: {
           created_at: string | null
+          created_by: string | null
+          description: string | null
+          group_avatar_url: string | null
           id: string
+          max_participants: number | null
           name: string | null
           room_type: string | null
           updated_at: string | null
         }
         Insert: {
           created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          group_avatar_url?: string | null
           id?: string
+          max_participants?: number | null
           name?: string | null
           room_type?: string | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          group_avatar_url?: string | null
           id?: string
+          max_participants?: number | null
           name?: string | null
           room_type?: string | null
           updated_at?: string | null
@@ -1240,6 +1271,38 @@ export type Database = {
             columns: ["buyer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_reactions: {
+        Row: {
+          created_at: string | null
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          emoji: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
             referencedColumns: ["id"]
           },
         ]
@@ -2406,6 +2469,10 @@ export type Database = {
           verification_level: string
         }[]
       }
+      get_unread_count: {
+        Args: { room_id_param: string; user_id_param: string }
+        Returns: number
+      }
       get_user_average_rating: {
         Args: { user_id_param: string }
         Returns: number
@@ -2465,6 +2532,10 @@ export type Database = {
           p_wallet_id: string
         }
         Returns: string
+      }
+      mark_messages_read: {
+        Args: { room_id_param: string }
+        Returns: undefined
       }
       place_bid: {
         Args: {
