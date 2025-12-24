@@ -38,6 +38,7 @@ import EscrowManagement from "./pages/EscrowManagement";
 import AdminInvitations from "./pages/AdminInvitations";
 import NotFound from "./pages/NotFound";
 import Security from "./pages/Security";
+import Messages from "./pages/Messages";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -146,6 +147,16 @@ const AppWithTutorial = () => {
         <Route path="/notifications" element={
           <ProtectedRoute>
             <Notifications />
+          </ProtectedRoute>
+        } />
+        <Route path="/messages" element={
+          <ProtectedRoute>
+            <Messages />
+          </ProtectedRoute>
+        } />
+        <Route path="/messages/:roomId" element={
+          <ProtectedRoute>
+            <Messages />
           </ProtectedRoute>
         } />
         <Route path="*" element={<NotFound />} />
