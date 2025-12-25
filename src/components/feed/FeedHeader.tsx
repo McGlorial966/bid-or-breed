@@ -46,7 +46,7 @@ const FeedHeader: React.FC<FeedHeaderProps> = ({ activeTab, onTabChange }) => {
                 : "text-white/80 hover:text-white"
             )}
           >
-            For You
+            Discover
           </button>
           <button
             onClick={() => onTabChange('trending')}
