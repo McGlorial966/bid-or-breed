@@ -1,8 +1,9 @@
 import React from 'react';
-import { Search, Bell, User } from 'lucide-react';
+import { Search, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import MessageBadge from '@/components/MessageBadge';
 
 interface FeedHeaderProps {
   activeTab: 'foryou' | 'following' | 'trending';
@@ -61,8 +62,17 @@ const FeedHeader: React.FC<FeedHeaderProps> = ({ activeTab, onTabChange }) => {
           </button>
         </div>
 
-        {/* Profile/Notifications */}
+        {/* Messages & Notifications */}
         <div className="flex items-center gap-2">
+          {/* Messages */}
+          <button 
+            onClick={() => navigate('/messages')}
+            className="w-10 h-10 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center"
+          >
+            <MessageBadge variant="header" />
+          </button>
+          
+          {/* Notifications */}
           <button 
             onClick={() => navigate('/notifications')}
             className="w-10 h-10 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center relative"
