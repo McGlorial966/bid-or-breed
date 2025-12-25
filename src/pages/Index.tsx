@@ -124,7 +124,7 @@ const Index = () => {
   };
 
   return (
-    <div className="h-screen w-full bg-black overflow-hidden relative">
+    <div className="h-screen w-full bg-background overflow-hidden relative">
       {/* Header */}
       <FeedHeader activeTab={activeTab} onTabChange={handleTabChange} />
 
