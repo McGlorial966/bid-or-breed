@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FeedHeader from '@/components/feed/FeedHeader';
-import FeedNavigation from '@/components/feed/FeedNavigation';
+import MobileNavbar from '@/components/MobileNavbar';
 import VerticalFeed from '@/components/feed/VerticalFeed';
 import VideoUploadModal from '@/components/feed/VideoUploadModal';
 import CreatePostModal from '@/components/CreatePostModal';
@@ -145,7 +145,7 @@ const Index = () => {
       />
 
       {/* Bottom Navigation */}
-      <FeedNavigation onCreateClick={handleCreateClick} />
+      <MobileNavbar />
 
       {/* Video Upload Modal */}
       <VideoUploadModal
