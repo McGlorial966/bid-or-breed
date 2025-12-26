@@ -102,17 +102,6 @@ const MobileNavbar = () => {
           );
         })}
 
-        {/* Messages with Badge */}
-        <Link
-          to="/messages"
-          className={`flex flex-col items-center justify-center py-2 px-2 rounded-xl transition-all duration-300 transform text-xs ${
-            location.pathname.startsWith('/messages')
-              ? 'text-bidbreed-purple bg-bidbreed-purple/15 scale-105 shadow-lg' 
-              : 'text-gray-600 hover:text-bidbreed-purple hover:bg-bidbreed-purple/8 hover:scale-105'
-          }`}
-        >
-          <MessageBadge showLabel label="Messages" />
-        </Link>
         
         {/* Profile/Login with Dropdown for authenticated users */}
         {isAuthenticated ? (
