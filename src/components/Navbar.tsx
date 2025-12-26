@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
 import TutorialTrigger from './TutorialTrigger';
-import MessageBadge from './MessageBadge';
+
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -107,12 +107,6 @@ const Navbar = () => {
             <button className="text-bidbreed-dark-text hover:text-bidbreed-purple">
               <Search size={20} />
             </button>
-            <Link 
-              to="/messages" 
-              className="text-bidbreed-dark-text hover:text-bidbreed-purple relative"
-            >
-              <MessageBadge iconClassName="text-bidbreed-dark-text hover:text-bidbreed-purple" />
-            </Link>
             <button className="text-bidbreed-dark-text hover:text-bidbreed-purple">
               <Bell size={20} />
             </button>
@@ -162,12 +156,6 @@ const Navbar = () => {
                       </Link>
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem asChild>
-                    <Link to="/messages" className="flex items-center">
-                      <MessageCircle className="mr-2 h-4 w-4" />
-                      Messages
-                    </Link>
-                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link to="/settings" className="flex items-center">
                       <Settings className="mr-2 h-4 w-4" />
