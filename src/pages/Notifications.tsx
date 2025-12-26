@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import { Bell, Check, Eye, Trash2, AlertCircle, Info, CheckCircle } from 'lucide-react';
+import { Bell, Check, Eye, Trash2, AlertCircle, Info, CheckCircle, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import MobileNavbar from '@/components/MobileNavbar';
 
 interface Notification {
   id: string;
@@ -21,6 +23,7 @@ interface Notification {
 const Notifications = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -156,10 +159,18 @@ const Notifications = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-background pb-20">
+      <div className="max-w-2xl mx-auto p-4">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(-1)}
+              className="mr-1"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
             <Bell className="w-6 h-6" />
             <h1 className="text-2xl font-bold">Notifications</h1>
             {unreadCount > 0 && (
@@ -240,6 +251,7 @@ const Notifications = () => {
           </div>
         )}
       </div>
+      <MobileNavbar />
     </div>
   );
 };
