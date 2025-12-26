@@ -161,20 +161,20 @@ const Notifications = () => {
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="max-w-2xl mx-auto p-4">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate(-1)}
-              className="mr-1"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <Bell className="w-6 h-6" />
-            <h1 className="text-2xl font-bold">Notifications</h1>
+        <div className="flex items-center justify-center mb-6 relative">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(-1)}
+            className="absolute left-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="flex items-center gap-2">
+            <Bell className="w-5 h-5" />
+            <h1 className="text-lg font-bold">Notifications</h1>
             {unreadCount > 0 && (
-              <Badge variant="destructive">{unreadCount}</Badge>
+              <Badge variant="destructive" className="text-xs">{unreadCount}</Badge>
             )}
           </div>
           
