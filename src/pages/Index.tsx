@@ -5,6 +5,7 @@ import MobileNavbar from '@/components/MobileNavbar';
 import VerticalFeed from '@/components/feed/VerticalFeed';
 import VideoUploadModal from '@/components/feed/VideoUploadModal';
 import CreatePostModal from '@/components/CreatePostModal';
+import CreateContentFAB from '@/components/feed/CreateContentFAB';
 import { useFYPAlgorithm } from '@/hooks/useFYPAlgorithm';
 import { useVideoInteraction } from '@/hooks/useVideoInteraction';
 import { useAuth } from '@/context/AuthContext';
@@ -110,7 +111,7 @@ const Index = () => {
     }
   };
 
-  const handleCreateClick = () => {
+  const requireAuth = () => {
     if (!user) {
       toast({
         title: "Sign in required",
@@ -118,9 +119,19 @@ const Index = () => {
         variant: "destructive"
       });
       navigate('/login');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handleCreateClick = () => {
+    if (!requireAuth()) return;
     setShowCreatePost(true);
+  };
+
+  const handleCreateVideoClick = () => {
+    if (!requireAuth()) return;
+    setShowVideoUpload(true);
   };
 
   return (
@@ -142,6 +153,12 @@ const Index = () => {
         onWatchProgress={handleWatchProgress}
         onComplete={handleComplete}
         onSkip={handleSkip}
+      />
+
+      {/* Create Content FAB */}
+      <CreateContentFAB
+        onCreatePost={handleCreateClick}
+        onCreateVideo={handleCreateVideoClick}
       />
 
       {/* Bottom Navigation */}
