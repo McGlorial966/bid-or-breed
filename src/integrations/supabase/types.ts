@@ -823,6 +823,8 @@ export type Database = {
       community_posts: {
         Row: {
           author_id: string
+          avg_completion_rate: number
+          avg_watch_seconds: number
           category: string
           comments_count: number | null
           content: string
@@ -837,6 +839,9 @@ export type Database = {
           status: string
           tags: string[] | null
           title: string
+          total_completes: number
+          total_skips: number
+          total_watches: number
           updated_at: string
           video_duration: number | null
           video_thumbnail: string | null
@@ -844,6 +849,8 @@ export type Database = {
         }
         Insert: {
           author_id: string
+          avg_completion_rate?: number
+          avg_watch_seconds?: number
           category: string
           comments_count?: number | null
           content: string
@@ -858,6 +865,9 @@ export type Database = {
           status?: string
           tags?: string[] | null
           title: string
+          total_completes?: number
+          total_skips?: number
+          total_watches?: number
           updated_at?: string
           video_duration?: number | null
           video_thumbnail?: string | null
@@ -865,6 +875,8 @@ export type Database = {
         }
         Update: {
           author_id?: string
+          avg_completion_rate?: number
+          avg_watch_seconds?: number
           category?: string
           comments_count?: number | null
           content?: string
@@ -879,6 +891,9 @@ export type Database = {
           status?: string
           tags?: string[] | null
           title?: string
+          total_completes?: number
+          total_skips?: number
+          total_watches?: number
           updated_at?: string
           video_duration?: number | null
           video_thumbnail?: string | null
@@ -2389,6 +2404,10 @@ export type Database = {
         Returns: Json
       }
       get_auction_details: { Args: { auction_id_param: string }; Returns: Json }
+      get_author_affinity: {
+        Args: { p_author_id: string; p_user_id: string }
+        Returns: number
+      }
       get_fyp_content: {
         Args: { p_limit?: number; p_offset?: number; p_user_id: string }
         Returns: {
