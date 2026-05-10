@@ -30,6 +30,12 @@ export const useFYPAlgorithm = () => {
 
         if (error) throw error;
 
+        // Mark these posts as seen so they don't repeat in subsequent batches
+        if (data && data.length > 0) {
+          const seenRows = data.map((d: any) => ({ user_id: user.id, post_id: d.id }));
+          supabase.from('seen_posts').upsert(seenRows, { onConflict: 'user_id,post_id', ignoreDuplicates: true }).then(() => {});
+        }
+
         const feedItems: FeedItem[] = (data || []).map((item: any) => ({
           id: item.id,
           author_id: item.author_id,
