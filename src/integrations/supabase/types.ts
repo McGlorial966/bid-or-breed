@@ -1768,6 +1768,27 @@ export type Database = {
         }
         Relationships: []
       }
+      seen_posts: {
+        Row: {
+          id: string
+          post_id: string
+          seen_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          post_id: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          post_id?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           amount: number | null
@@ -2395,6 +2416,7 @@ export type Database = {
         Args: { user_id_param: string }
         Returns: number
       }
+      cleanup_old_seen_posts: { Args: never; Returns: undefined }
       get_animal_with_images: {
         Args: { animal_row: Database["public"]["Tables"]["animals"]["Row"] }
         Returns: Json
@@ -2419,7 +2441,6 @@ export type Database = {
           content: string
           content_type: string
           created_at: string
-          fyp_score: number
           id: string
           images: string[]
           likes_count: number
