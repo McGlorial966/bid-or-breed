@@ -973,6 +973,8 @@ export type Database = {
           created_at: string | null
           id: string
           interaction_type: string
+          is_suspicious: boolean
+          suspicious_reason: string | null
           user_id: string
           watch_duration: number | null
           watch_percentage: number | null
@@ -983,6 +985,8 @@ export type Database = {
           created_at?: string | null
           id?: string
           interaction_type: string
+          is_suspicious?: boolean
+          suspicious_reason?: string | null
           user_id: string
           watch_duration?: number | null
           watch_percentage?: number | null
@@ -993,6 +997,8 @@ export type Database = {
           created_at?: string | null
           id?: string
           interaction_type?: string
+          is_suspicious?: boolean
+          suspicious_reason?: string | null
           user_id?: string
           watch_duration?: number | null
           watch_percentage?: number | null
@@ -1835,6 +1841,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      suspicious_interactions: {
+        Row: {
+          content_id: string | null
+          content_type: string | null
+          created_at: string
+          details: Json | null
+          id: string
+          interaction_type: string | null
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          content_id?: string | null
+          content_type?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: string
+          interaction_type?: string | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          content_id?: string | null
+          content_type?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: string
+          interaction_type?: string | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_achievements: {
         Row: {
