@@ -7,10 +7,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { PlusCircle, Upload, X } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import AnimalImageUploader from '@/components/animals/AnimalImageUploader';
 
 interface AddAnimalModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ const AddAnimalModal: React.FC<AddAnimalModalProps> = ({
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     species: '',
@@ -53,6 +55,7 @@ const AddAnimalModal: React.FC<AddAnimalModalProps> = ({
           breeder_id: user.id,
           age_months: formData.age_months ? parseInt(formData.age_months) : null,
           price: formData.price ? parseFloat(formData.price) : null,
+          images,
         });
 
       if (error) throw error;
@@ -64,8 +67,9 @@ const AddAnimalModal: React.FC<AddAnimalModalProps> = ({
 
       onAnimalAdded();
       onClose();
-      
+
       // Reset form
+      setImages([]);
       setFormData({
         name: '',
         species: '',
@@ -270,6 +274,17 @@ const AddAnimalModal: React.FC<AddAnimalModalProps> = ({
               </div>
             </CardContent>
           </Card>
+
+          {/* Photos */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Photos</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AnimalImageUploader value={images} onChange={setImages} max={6} folder="new" />
+            </CardContent>
+          </Card>
+
 
           {/* Action Buttons */}
           <div className="flex gap-3 pt-4">

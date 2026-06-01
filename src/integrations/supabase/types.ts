@@ -212,6 +212,7 @@ export type Database = {
           gender: string | null
           health_status: string | null
           id: string
+          images: string[]
           name: string
           price: number | null
           registration_number: string | null
@@ -230,6 +231,7 @@ export type Database = {
           gender?: string | null
           health_status?: string | null
           id?: string
+          images?: string[]
           name: string
           price?: number | null
           registration_number?: string | null
@@ -248,6 +250,7 @@ export type Database = {
           gender?: string | null
           health_status?: string | null
           id?: string
+          images?: string[]
           name?: string
           price?: number | null
           registration_number?: string | null
@@ -1237,7 +1240,7 @@ export type Database = {
       }
       inquiries: {
         Row: {
-          animal_id: string
+          animal_id: string | null
           breeder_id: string
           buyer_id: string
           created_at: string | null
@@ -1249,7 +1252,7 @@ export type Database = {
           subject: string
         }
         Insert: {
-          animal_id: string
+          animal_id?: string | null
           breeder_id: string
           buyer_id: string
           created_at?: string | null
@@ -1261,7 +1264,7 @@ export type Database = {
           subject: string
         }
         Update: {
-          animal_id?: string
+          animal_id?: string | null
           breeder_id?: string
           buyer_id?: string
           created_at?: string | null
@@ -1950,6 +1953,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_favorite_breeders: {
+        Row: {
+          breeder_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          breeder_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          breeder_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_favorites: {
         Row: {
           animal_id: string
@@ -2566,6 +2590,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_animal_views: {
+        Args: { p_animal_id: string }
+        Returns: undefined
       }
       is_legitimate_admin: { Args: { user_id: string }; Returns: boolean }
       is_post_liked: {
