@@ -20,6 +20,7 @@ import AnimalDetails from "./pages/AnimalDetails";
 import Auctions from "./pages/Auctions";
 import AuctionDetails from "./pages/AuctionDetails";
 import Breeders from "./pages/Breeders";
+import BreederProfile from "./pages/BreederProfile";
 import Community from "./pages/Community";
 import Profile from "./pages/Profile";
 import ProfileSettings from "./pages/ProfileSettings";
@@ -66,6 +67,7 @@ const AppWithTutorial = () => {
         <Route path="/auctions" element={<Auctions />} />
         <Route path="/auctions/:id" element={<AuctionDetails />} />
         <Route path="/breeders" element={<Breeders />} />
+        <Route path="/breeders/:id" element={<BreederProfile />} />
         <Route path="/community" element={<Community />} />
         <Route path="/profile" element={
           <ProtectedRoute>
