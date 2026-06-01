@@ -275,6 +275,17 @@ const AddAnimalModal: React.FC<AddAnimalModalProps> = ({
             </CardContent>
           </Card>
 
+          {/* Photos */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Photos</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AnimalImageUploader value={images} onChange={setImages} max={6} folder="new" />
+            </CardContent>
+          </Card>
+
+
           {/* Action Buttons */}
           <div className="flex gap-3 pt-4">
             <Button 
