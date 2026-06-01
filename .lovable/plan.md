@@ -1,66 +1,129 @@
+## Goal
+Make three currently broken/mocked areas fully functional end-to-end:
+1. Breeder Information card on the Animal Details page
+2. Breeders directory (currently hardcoded sample data)
+3. Animal photo pipeline (currently always `/placeholder.svg`)
 
-# Phase 1 + 2 Implementation: Smarter Ranking + Watch-Time as Primary Signal
+All three already have the required DB tables (`appointments`, `inquiries`, `profiles`, `user_favorites`) — no new tables needed except a storage bucket for animal images.
 
-This is a **DB-only change** — no frontend edits required. The existing `useFYPAlgorithm` hook already calls `get_fyp_content` and `useVideoInteraction` already logs `view`/`complete`/`skip` to `content_interactions`. We just need to make the algorithm actually *use* those signals.
+---
 
-## What gets built
+## Part 1 — Breeder Information card (`src/pages/AnimalDetails.tsx`)
 
-### 1. New aggregate columns on `community_posts`
-- `avg_completion_rate numeric default 0` — average % watched across all viewers
-- `avg_watch_seconds numeric default 0` — average seconds watched
-- `total_watches integer default 0`
-- `total_completes integer default 0`
-- `total_skips integer default 0`
+**New components** (buyer-facing, replacing the breeder-dashboard modals that were wrongly wired up):
 
-### 2. Trigger on `content_interactions`
-After every insert of type `view` / `complete` / `skip` for a `post`, recompute that post's aggregates from all interactions. Keeps the numbers always-fresh without a cron job.
+- `src/components/animals/RequestVisitModal.tsx`
+  - Props: `animalId`, `breederId`, `animalName`, `isOpen`, `onClose`
+  - Fields: date+time picker, duration (30/60/90 min), optional `visitor_notes`
+  - On submit: `insert into appointments { animal_id, breeder_id, visitor_id: auth.uid(), scheduled_date, duration_minutes, visitor_notes, status: 'pending' }`
+  - Toast on success, close modal.
 
-### 3. New helper function `get_author_affinity(user_id, author_id)`
-Returns a numeric score representing how much a user engages with a specific author over the last 30 days:
-- like = 5, complete = 4, share = 10, view = 1, skip = -3
-- Comments via `community_comments` = 6
-- Plus +20 if the user follows the author
+- `src/components/animals/SendInquiryModal.tsx`
+  - Props: `animalId`, `breederId`, `animalName`, `isOpen`, `onClose`
+  - Fields: `subject`, `message` (textarea)
+  - On submit: `insert into inquiries { animal_id, breeder_id, buyer_id: auth.uid(), subject, message, status: 'open' }`
+  - Toast on success.
 
-### 4. Rewrite `get_fyp_content` with weighted multi-factor scoring
+**Edits to `AnimalDetails.tsx`:**
+- Remove the commented-out imports and replace with the two new modals.
+- Guard both CTAs with the existing `useAuthGuard.requireAuth` pattern (consistent with the rest of the app).
+- Block the buyer from sending an inquiry / scheduling on their own animal (`user.id === animal.breeder_id`).
+- Make the **Heart** in the header persistent: load `user_favorites` for this animal on mount, toggle via `insert`/`delete` (same logic that already lives in `Animals.tsx`). Extract that toggle into `src/hooks/useFavoriteAnimal.tsx` so both pages share it.
+- Replace the read-then-write `incrementViews` with a single atomic RPC `increment_animal_views(animal_id uuid)` (security-definer, `update animals set views_count = views_count + 1 where id = $1`).
 
-```text
-score =  (post.avg_completion_rate * 1.5)        -- watch-time is king
-       + (post.avg_watch_seconds * 0.3)
-       + (author_affinity(user, author) * 2.0)   -- creators you love
-       + (decayed_interest_match * 2.5)          -- tag interests w/ 14d half-life
-       + (velocity_score * 1.0)                  -- (likes+2*comments+5*shares) / hours_old
-       + (recency_exp_decay * 50)                -- exp(-hours_old / 12)
-       + (video_bonus: 30 if video)
-       + (verified_breeder_bonus: 20)
-       - (skip_penalty: 25 if user skipped this author in last 7d)
+**DB migration (small):**
+- Create `public.increment_animal_views(p_animal_id uuid)` function (security definer, `set search_path = public`). No new tables.
+
+---
+
+## Part 2 — Real Breeders directory
+
+**Files affected:** `src/pages/Breeders.tsx`, `src/components/BreederCard.tsx`, `src/App.tsx` (route), plus a new `src/pages/BreederProfile.tsx` and `src/hooks/useBreeders.tsx`.
+
+- `useBreeders` hook: queries `profiles` where `account_type in ('breeder','company')` and `verification_status = 'verified'`, joined with a count of `animals` (active listings) and an aggregate from `reviews` (rating + count) if that table exists; otherwise fall back to nulls.
+- Replace the hardcoded `breeders` array in `Breeders.tsx` with hook output. Map fields:
+  - name ← `full_name` or `business_name`
+  - location ← `city, state`
+  - specialty ← first item of `specialization[]` (already on profile)
+  - verified ← `verification_status === 'verified'`
+  - image ← `profile_image_url` with fallback
+  - activeListings ← count from join
+- Move Location/Specialty filter options to **derived from data** instead of a hardcoded TX list.
+- `BreederCard`: add a `to={`/breeders/${id}`}` link (already present) and a working favorite heart (new `user_favorite_breeders` table — see migration below).
+- Add route `/breeders/:id` → `BreederProfile.tsx`: shows the profile, their active `animals`, contact CTAs (reuse `SendInquiryModal` without an animal ID by making `animalId` optional).
+- Delete or hide the duplicate `src/components/FindBreedersPage.tsx`.
+
+**DB migration:**
+```sql
+-- favorite breeders (mirrors user_favorites for animals)
+create table public.user_favorite_breeders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  breeder_id uuid not null,
+  created_at timestamptz default now(),
+  unique (user_id, breeder_id)
+);
+grant select, insert, delete on public.user_favorite_breeders to authenticated;
+grant all on public.user_favorite_breeders to service_role;
+alter table public.user_favorite_breeders enable row level security;
+create policy "users manage own favorite breeders"
+  on public.user_favorite_breeders for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
 ```
+- Also make `inquiries.animal_id` nullable (currently NOT NULL) so a buyer can inquire from a breeder profile without selecting an animal. Migration: `alter table public.inquiries alter column animal_id drop not null;`
 
-Replaces the current stepped recency tiers and ignored watch-time.
+---
 
-### 5. Backfill existing data
-One-time UPDATE to populate the new aggregate columns for all existing posts using current `content_interactions` data.
+## Part 3 — Animal photo pipeline
 
-## Files Changed
-- **Database migration only** (new columns, trigger, 2 functions, 1 backfill)
-- **No frontend changes** — `useFYPAlgorithm` and `useVideoInteraction` already wire up correctly
+**Files affected:** `src/components/AddAnimalModal.tsx`, `src/pages/Animals.tsx`, `src/pages/AnimalDetails.tsx`, `src/components/EnhancedAnimalCard.tsx`, plus a new `src/components/animals/AnimalImageUploader.tsx`.
 
-## Why no frontend work is needed
-- `logWatchProgress` already logs `view` at 25% and `complete` at 90% with duration/percentage ✅
-- `logSkip` already logs skips with watch_duration ✅
-- `useFYPAlgorithm` already calls `get_fyp_content(p_user_id, p_limit, p_offset)` and renders the returned items ✅
+- **DB migration:**
+  ```sql
+  alter table public.animals add column if not exists images text[] default '{}';
+  insert into storage.buckets (id, name, public)
+    values ('animal-images', 'animal-images', true)
+    on conflict do nothing;
 
-The new function keeps the exact same signature and return columns, so it's a drop-in replacement.
+  create policy "Animal images public read"
+    on storage.objects for select
+    using (bucket_id = 'animal-images');
 
-## Expected impact
-- Posts that hold attention surface to the top (the single biggest TikTok lever)
-- Creators a user repeatedly engages with appear more often
-- Posts the user keeps skipping fade away
-- Stale interests decay instead of dominating forever
-- Smooth recency curve eliminates the "cliff" at 24h where good content vanishes
+  create policy "Breeders upload to own animal folder"
+    on storage.objects for insert to authenticated
+    with check (bucket_id = 'animal-images'
+      and auth.uid()::text = (storage.foldername(name))[1]);
 
-## Out of scope (saved for Phase 3+4)
-- Diversity / exploration injection
-- `seen_posts` de-duplication
-- Session pacing / variable rewards
-- Streaks, push notifications
-- Double-tap-to-like UI
+  create policy "Breeders update own animal files"
+    on storage.objects for update to authenticated
+    using (bucket_id = 'animal-images'
+      and auth.uid()::text = (storage.foldername(name))[1]);
+
+  create policy "Breeders delete own animal files"
+    on storage.objects for delete to authenticated
+    using (bucket_id = 'animal-images'
+      and auth.uid()::text = (storage.foldername(name))[1]);
+  ```
+  Path convention: `animal-images/{breeder_user_id}/{animal_id}/{uuid}.{ext}`.
+
+- `AnimalImageUploader`: multi-file drop zone (max 6, ≤5 MB each, jpg/png/webp). On select: upload each, then `getPublicUrl`, then return the array.
+- `AddAnimalModal`: insert animal first (to get `id`), then upload images, then `update animals set images = $1`.
+- `Animals.tsx`: stop hardcoding `images: ['/placeholder.svg']` — use `animal.images` (fall back to placeholder only when empty).
+- `AnimalDetails.tsx`: add an image gallery (main image + thumbnails) using `animal.images`.
+- `EnhancedAnimalCard` & `AnimalDetailsModal`: same fallback rule.
+
+---
+
+## Order of execution
+1. Run the consolidated migration (favorites table, inquiry nullable, animals.images column, storage bucket + policies, `increment_animal_views` RPC).
+2. Build shared hooks (`useFavoriteAnimal`, `useBreeders`) and the `AnimalImageUploader`.
+3. Build the two buyer modals and wire them into `AnimalDetails.tsx`; fix the favorite heart and view-count RPC.
+4. Rewrite `Breeders.tsx` against live data, add `BreederProfile` page and route, retire `FindBreedersPage`.
+5. Wire image uploads into `AddAnimalModal` and surface real images everywhere they're shown.
+
+## Out of scope (explicitly)
+- Bidding flows, escrow, chat, rewards system, EducationalCenter, PictureSearch, admin profile saves — flagged earlier but not requested for this plan.
+- No design overhaul; reuse existing shadcn primitives and tokens.
+
+## Approx. surface area
+~3 new components, 1 new page, 2 new hooks, 1 migration, ~5 edited files. No breaking changes to existing rows.
