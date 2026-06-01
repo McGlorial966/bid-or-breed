@@ -8,9 +8,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-// Temporarily commenting out modals to fix import error
-// import ScheduleModal from '@/components/ScheduleModal';
-// import InquiriesModal from '@/components/InquiriesModal';
+import RequestVisitModal from '@/components/animals/RequestVisitModal';
+import SendInquiryModal from '@/components/animals/SendInquiryModal';
+import { useFavoriteAnimal } from '@/hooks/useFavoriteAnimal';
 
 interface Animal {
   id: string;
@@ -28,6 +28,7 @@ interface Animal {
   views_count: number;
   breeder_id: string;
   created_at: string;
+  images: string[];
 }
 
 interface Breeder {
@@ -44,103 +45,58 @@ interface Breeder {
 const AnimalDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
-  
+
   const [animal, setAnimal] = useState<Animal | null>(null);
   const [breeder, setBreeder] = useState<Breeder | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
-  const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
-  const [isFavorited, setIsFavorited] = useState(false);
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [isInquiryOpen, setIsInquiryOpen] = useState(false);
+  const [activeImage, setActiveImage] = useState(0);
+
+  const { isFavorited, toggle: toggleFavorite } = useFavoriteAnimal(id);
 
   useEffect(() => {
     if (id) {
       fetchAnimalDetails();
-      incrementViews();
+      supabase.rpc('increment_animal_views', { p_animal_id: id });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const fetchAnimalDetails = async () => {
     try {
-      // Fetch animal details
       const { data: animalData, error: animalError } = await supabase
         .from('animals')
         .select('*')
         .eq('id', id)
         .single();
-
       if (animalError) throw animalError;
-      setAnimal(animalData);
+      setAnimal(animalData as any);
 
-      // Fetch breeder details
       const { data: breederData, error: breederError } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', animalData.breeder_id)
         .single();
-
       if (breederError) throw breederError;
-      setBreeder(breederData);
-
+      setBreeder(breederData as any);
     } catch (error) {
       console.error('Error fetching animal details:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load animal details.",
-        variant: "destructive"
-      });
+      toast({ title: 'Error', description: 'Failed to load animal details.', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const incrementViews = async () => {
-    if (!id) return;
-    
-    try {
-      // Update views count directly for now
-      const { data: currentAnimal } = await supabase
-        .from('animals')
-        .select('views_count')
-        .eq('id', id)
-        .single();
-      
-      if (currentAnimal) {
-        await supabase
-          .from('animals')
-          .update({ views_count: (currentAnimal.views_count || 0) + 1 })
-          .eq('id', id);
-      }
-    } catch (error) {
-      console.error('Error incrementing views:', error);
-    }
-  };
-
-  const handleScheduleVisit = () => {
+  const requireAuth = (then: () => void) => {
     if (!user) {
-      toast({
-        title: "Login Required",
-        description: "Please login to schedule a visit.",
-        variant: "destructive"
-      });
+      toast({ title: 'Login Required', description: 'Please login to continue.', variant: 'destructive' });
       navigate('/login');
       return;
     }
-    setIsScheduleModalOpen(true);
-  };
-
-  const handleSendInquiry = () => {
-    if (!user) {
-      toast({
-        title: "Login Required",
-        description: "Please login to send an inquiry.",
-        variant: "destructive"
-      });
-      navigate('/login');
-      return;
-    }
-    setIsInquiryModalOpen(true);
+    then();
   };
 
   const handleShare = async () => {
@@ -151,28 +107,20 @@ const AnimalDetails = () => {
           text: `Check out this ${animal?.breed} available for adoption!`,
           url: window.location.href,
         });
-      } catch (error) {
-        console.log('Error sharing:', error);
-      }
+      } catch (e) { /* noop */ }
     } else {
-      // Fallback to clipboard
       navigator.clipboard.writeText(window.location.href);
-      toast({
-        title: "Link Copied",
-        description: "Animal link copied to clipboard!",
-      });
+      toast({ title: 'Link Copied', description: 'Animal link copied to clipboard!' });
     }
   };
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background p-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 bg-gray-200 rounded w-32"></div>
-            <div className="h-64 bg-gray-200 rounded"></div>
-            <div className="h-32 bg-gray-200 rounded"></div>
-          </div>
+        <div className="max-w-4xl mx-auto animate-pulse space-y-4">
+          <div className="h-8 bg-muted rounded w-32" />
+          <div className="h-64 bg-muted rounded" />
+          <div className="h-32 bg-muted rounded" />
         </div>
       </div>
     );
@@ -185,8 +133,7 @@ const AnimalDetails = () => {
           <h1 className="text-2xl font-bold mb-2">Animal Not Found</h1>
           <p className="text-muted-foreground mb-4">The animal you're looking for doesn't exist.</p>
           <Button onClick={() => navigate('/animals')}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Animals
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Animals
           </Button>
         </div>
       </div>
@@ -195,36 +142,55 @@ const AnimalDetails = () => {
 
   const ageInYears = Math.floor(animal.age_months / 12);
   const remainingMonths = animal.age_months % 12;
-  const ageDisplay = ageInYears > 0 
+  const ageDisplay = ageInYears > 0
     ? `${ageInYears} year${ageInYears > 1 ? 's' : ''}${remainingMonths > 0 ? ` ${remainingMonths} month${remainingMonths > 1 ? 's' : ''}` : ''}`
-    : `${animal.age_months} month${animal.age_months > 1 ? 's' : ''}`;
+    : `${animal.age_months} month${animal.age_months !== 1 ? 's' : ''}`;
+
+  const images = (animal.images && animal.images.length > 0) ? animal.images : ['/placeholder.svg'];
+  const isOwnListing = user?.id === animal.breeder_id;
 
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-4xl mx-auto p-4 space-y-6">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <Button variant="outline" onClick={() => navigate('/animals')}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Animals
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Animals
           </Button>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" onClick={handleShare}>
               <Share2 className="h-4 w-4" />
             </Button>
-            <Button 
-              variant={isFavorited ? "default" : "outline"} 
+            <Button
+              variant={isFavorited ? 'default' : 'outline'}
               size="icon"
-              onClick={() => setIsFavorited(!isFavorited)}
+              onClick={toggleFavorite}
             >
               <Heart className={`h-4 w-4 ${isFavorited ? 'fill-current' : ''}`} />
             </Button>
           </div>
         </div>
 
-        {/* Main Content */}
+        {/* Gallery */}
+        <div className="space-y-2">
+          <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-muted">
+            <img src={images[activeImage]} alt={animal.name} className="w-full h-full object-cover" />
+          </div>
+          {images.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto">
+              {images.map((url, i) => (
+                <button
+                  key={url + i}
+                  onClick={() => setActiveImage(i)}
+                  className={`h-16 w-16 flex-shrink-0 rounded-md overflow-hidden border-2 ${i === activeImage ? 'border-primary' : 'border-transparent'}`}
+                >
+                  <img src={url} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Animal Details */}
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
@@ -245,28 +211,17 @@ const AnimalDetails = () => {
                     <p className="text-2xl font-bold text-bidbreed-brand-green">
                       ${animal.price?.toLocaleString()}
                     </p>
-                    <Badge className="bg-green-100 text-green-800">
-                      {animal.status}
-                    </Badge>
+                    <Badge className="bg-green-100 text-green-800">{animal.status}</Badge>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="font-medium">Age:</span> {ageDisplay}
-                  </div>
-                  <div>
-                    <span className="font-medium">Vaccination:</span> {animal.vaccination_status || 'Not specified'}
-                  </div>
-                  <div>
-                    <span className="font-medium">Health:</span> {animal.health_status || 'Not specified'}
-                  </div>
-                  <div>
-                    <span className="font-medium">Registration:</span> {animal.registration_number || 'Not registered'}
-                  </div>
+                  <div><span className="font-medium">Age:</span> {ageDisplay}</div>
+                  <div><span className="font-medium">Vaccination:</span> {animal.vaccination_status || 'Not specified'}</div>
+                  <div><span className="font-medium">Health:</span> {animal.health_status || 'Not specified'}</div>
+                  <div><span className="font-medium">Registration:</span> {animal.registration_number || 'Not registered'}</div>
                 </div>
-                
                 <div>
                   <h3 className="font-medium mb-2">Description</h3>
                   <p className="text-muted-foreground">{animal.description || 'No description available.'}</p>
@@ -275,14 +230,14 @@ const AnimalDetails = () => {
             </Card>
           </div>
 
-          {/* Breeder Info & Actions */}
           <div className="space-y-6">
             <Card>
-              <CardHeader>
-                <CardTitle>Breeder Information</CardTitle>
-              </CardHeader>
+              <CardHeader><CardTitle>Breeder Information</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
+                <div
+                  className="flex items-center gap-3 cursor-pointer"
+                  onClick={() => navigate(`/breeders/${breeder.id}`)}
+                >
                   <Avatar>
                     <AvatarImage src={breeder.profile_image_url} />
                     <AvatarFallback>
@@ -293,7 +248,7 @@ const AnimalDetails = () => {
                     <p className="font-medium">{breeder.full_name}</p>
                     <div className="flex items-center text-sm text-muted-foreground">
                       <MapPin className="mr-1 h-3 w-3" />
-                      {breeder.city}, {breeder.state}
+                      {[breeder.city, breeder.state].filter(Boolean).join(', ') || 'Location not set'}
                     </div>
                   </div>
                 </div>
@@ -303,62 +258,60 @@ const AnimalDetails = () => {
                     <p className="font-medium text-sm mb-2">Specialization</p>
                     <div className="flex flex-wrap gap-1">
                       {breeder.specialization.map((spec, index) => (
-                        <Badge key={index} variant="outline" className="text-xs">
-                          {spec}
-                        </Badge>
+                        <Badge key={index} variant="outline" className="text-xs">{spec}</Badge>
                       ))}
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Button 
-                    className="w-full bg-bidbreed-brand-green hover:bg-bidbreed-deep-green"
-                    onClick={handleScheduleVisit}
-                  >
-                    <Calendar className="mr-2 h-4 w-4" />
-                    Schedule Visit
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full"
-                    onClick={handleSendInquiry}
-                  >
-                    <Mail className="mr-2 h-4 w-4" />
-                    Send Inquiry
-                  </Button>
-
-                  {breeder.phone && (
-                    <Button variant="outline" className="w-full" asChild>
-                      <a href={`tel:${breeder.phone}`}>
-                        <Phone className="mr-2 h-4 w-4" />
-                        Call Breeder
-                      </a>
+                {!isOwnListing && (
+                  <div className="space-y-2">
+                    <Button
+                      className="w-full bg-bidbreed-brand-green hover:bg-bidbreed-deep-green"
+                      onClick={() => requireAuth(() => setIsScheduleOpen(true))}
+                    >
+                      <Calendar className="mr-2 h-4 w-4" /> Schedule Visit
                     </Button>
-                  )}
-                </div>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => requireAuth(() => setIsInquiryOpen(true))}
+                    >
+                      <Mail className="mr-2 h-4 w-4" /> Send Inquiry
+                    </Button>
+                    {breeder.phone && (
+                      <Button variant="outline" className="w-full" asChild>
+                        <a href={`tel:${breeder.phone}`}>
+                          <Phone className="mr-2 h-4 w-4" /> Call Breeder
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {isOwnListing && (
+                  <p className="text-sm text-muted-foreground">This is your listing.</p>
+                )}
               </CardContent>
             </Card>
           </div>
         </div>
       </div>
 
-      {/* Modals temporarily disabled to fix import error */}
-      {/*
-      {animal && breeder && (
-        <>
-          <ScheduleModal
-            isOpen={isScheduleModalOpen}
-            onClose={() => setIsScheduleModalOpen(false)}
-          />
-          <InquiriesModal
-            isOpen={isInquiryModalOpen}
-            onClose={() => setIsInquiryModalOpen(false)}
-          />
-        </>
-      )}
-      */}
+      <RequestVisitModal
+        isOpen={isScheduleOpen}
+        onClose={() => setIsScheduleOpen(false)}
+        animalId={animal.id}
+        breederId={animal.breeder_id}
+        animalName={animal.name}
+      />
+      <SendInquiryModal
+        isOpen={isInquiryOpen}
+        onClose={() => setIsInquiryOpen(false)}
+        breederId={animal.breeder_id}
+        breederName={breeder.full_name}
+        animalId={animal.id}
+        animalName={animal.name}
+      />
     </div>
   );
 };
