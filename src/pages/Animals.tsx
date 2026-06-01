@@ -69,9 +69,9 @@ const Animals = () => {
       // Transform data to match expected format
       const transformedAnimals = data?.map(animal => ({
         ...animal,
-        images: ['/placeholder.svg'], // TODO: Fetch from storage when implemented
-        location: animal.profiles?.city && animal.profiles?.state 
-          ? `${animal.profiles.city}, ${animal.profiles.state}` 
+        images: (animal.images && animal.images.length > 0) ? animal.images : ['/placeholder.svg'],
+        location: animal.profiles?.city && animal.profiles?.state
+          ? `${animal.profiles.city}, ${animal.profiles.state}`
           : 'Location not specified',
         breeder_name: animal.profiles?.full_name || 'Unknown Breeder'
       })) || [];
