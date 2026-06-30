@@ -37,7 +37,9 @@ interface VideoFeedItemProps {
   onAuthorClick: (authorId: string) => void;
   onWatchProgress?: (itemId: string, duration: number, percentage: number) => void;
   onComplete?: (itemId: string) => void;
+  onChanged?: () => void;
 }
+
 
 const VideoFeedItem: React.FC<VideoFeedItemProps> = ({
   item,
@@ -48,8 +50,10 @@ const VideoFeedItem: React.FC<VideoFeedItemProps> = ({
   onSave,
   onAuthorClick,
   onWatchProgress,
-  onComplete
+  onComplete,
+  onChanged
 }) => {
+
   const [isLiked, setIsLiked] = useState(item.is_liked || false);
   const [isSaved, setIsSaved] = useState(item.is_saved || false);
   const [localLikesCount, setLocalLikesCount] = useState(item.likes_count);
