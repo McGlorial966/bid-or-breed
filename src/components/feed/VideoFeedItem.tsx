@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import VideoPlayer from './VideoPlayer';
 import EngagementOverlay from './EngagementOverlay';
 import { cn } from '@/lib/utils';
+import PostActionsMenu from '@/components/posts/PostActionsMenu';
+
 
 export interface FeedItem {
   id: string;

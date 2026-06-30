@@ -85,29 +85,27 @@ const Index = () => {
     if (!user) return;
 
     try {
+      const imageUrls: string[] = (post.attachments || [])
+        .filter((a: any) => a.type === 'image')
+        .map((a: any) => a.url);
+
       await supabase.from('community_posts').insert({
         author_id: user.id,
         title: post.title || 'New Post',
         content: post.content,
         category: 'general',
         tags: post.tags?.length > 0 ? post.tags : null,
-        images: post.attachments?.length > 0 ? post.attachments : null,
-        content_type: post.attachments?.length > 0 ? 'image' : 'text',
+        images: imageUrls.length > 0 ? imageUrls : null,
+        content_type: imageUrls.length > 0 ? 'image' : 'text',
+        visibility: post.visibility || 'public',
         status: 'published'
-      });
+      } as any);
 
-      toast({
-        title: "Post created!",
-        description: "Your post is now live"
-      });
-
+      toast({ title: "Post created!", description: "Your post is now live" });
       refresh();
     } catch (error) {
       console.error('Error creating post:', error);
-      toast({
-        title: "Failed to create post",
-        variant: "destructive"
-      });
+      toast({ title: "Failed to create post", variant: "destructive" });
     }
   };
 
