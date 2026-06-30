@@ -16,6 +16,7 @@ interface VerticalFeedProps {
   onWatchProgress?: (itemId: string, duration: number, percentage: number) => void;
   onComplete?: (itemId: string) => void;
   onSkip?: (itemId: string, watchDuration: number) => void;
+  onChanged?: () => void;
 }
 
 const VerticalFeed: React.FC<VerticalFeedProps> = ({
@@ -30,7 +31,8 @@ const VerticalFeed: React.FC<VerticalFeedProps> = ({
   onAuthorClick,
   onWatchProgress,
   onComplete,
-  onSkip
+  onSkip,
+  onChanged
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
