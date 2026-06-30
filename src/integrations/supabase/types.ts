@@ -833,6 +833,8 @@ export type Database = {
           content: string
           content_type: string | null
           created_at: string
+          deleted_at: string | null
+          edited_at: string | null
           id: string
           images: string[] | null
           is_featured: boolean | null
@@ -849,6 +851,7 @@ export type Database = {
           video_duration: number | null
           video_thumbnail: string | null
           video_url: string | null
+          visibility: string
         }
         Insert: {
           author_id: string
@@ -859,6 +862,8 @@ export type Database = {
           content: string
           content_type?: string | null
           created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
           id?: string
           images?: string[] | null
           is_featured?: boolean | null
@@ -875,6 +880,7 @@ export type Database = {
           video_duration?: number | null
           video_thumbnail?: string | null
           video_url?: string | null
+          visibility?: string
         }
         Update: {
           author_id?: string
@@ -885,6 +891,8 @@ export type Database = {
           content?: string
           content_type?: string | null
           created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
           id?: string
           images?: string[] | null
           is_featured?: boolean | null
@@ -901,6 +909,7 @@ export type Database = {
           video_duration?: number | null
           video_thumbnail?: string | null
           video_url?: string | null
+          visibility?: string
         }
         Relationships: []
       }
@@ -1558,6 +1567,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      post_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          post_id: string
+          reason: string
+          reporter_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          post_id: string
+          reason: string
+          reporter_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          post_id?: string
+          reason?: string
+          reporter_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_reports_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profile_views: {
         Row: {
@@ -2594,6 +2641,10 @@ export type Database = {
       increment_animal_views: {
         Args: { p_animal_id: string }
         Returns: undefined
+      }
+      is_following: {
+        Args: { _follower: string; _following: string }
+        Returns: boolean
       }
       is_legitimate_admin: { Args: { user_id: string }; Returns: boolean }
       is_post_liked: {

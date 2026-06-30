@@ -93,6 +93,7 @@ export const useFYPAlgorithm = () => {
           `)
           .in('author_id', followedIds)
           .eq('status', 'published')
+          .is('deleted_at', null)
           .order('created_at', { ascending: false })
           .range(newOffset, newOffset + 9);
 
@@ -140,6 +141,7 @@ export const useFYPAlgorithm = () => {
             )
           `)
           .eq('status', 'published')
+          .is('deleted_at', null)
           .order('likes_count', { ascending: false })
           .order('created_at', { ascending: false })
           .range(newOffset, newOffset + 9);
