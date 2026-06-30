@@ -1,129 +1,81 @@
 ## Goal
-Make three currently broken/mocked areas fully functional end-to-end:
-1. Breeder Information card on the Animal Details page
-2. Breeders directory (currently hardcoded sample data)
-3. Animal photo pipeline (currently always `/placeholder.svg`)
 
-All three already have the required DB tables (`appointments`, `inquiries`, `profiles`, `user_favorites`) — no new tables needed except a storage bucket for animal images.
+Give users Facebook-grade control over their posts (create → edit → delete → privacy → audience), and make sure those posts surface in the feed for followers and topic-matched viewers.
 
----
+## Current state (audited)
 
-## Part 1 — Breeder Information card (`src/pages/AnimalDetails.tsx`)
+- `community_posts` has author updates allowed and INSERT scoped to `auth.uid() = author_id`, but **no DELETE policy** — users currently cannot delete their own posts.
+- No `privacy` / `visibility` column → cannot do public / followers-only / private.
+- `CreatePostModal` posts text + tags, but **image attachments are never uploaded to Storage** (only `URL.createObjectURL` blob refs are saved).
+- No edit UI, no post management screen, no "My Posts" view.
+- Feed: For You uses `get_fyp_content` (good), Following branch already exists in `useFYPAlgorithm`. Both ignore privacy because the column doesn't exist yet.
+- No comment delete policy, no report-post flow.
 
-**New components** (buyer-facing, replacing the breeder-dashboard modals that were wrongly wired up):
+## Plan
 
-- `src/components/animals/RequestVisitModal.tsx`
-  - Props: `animalId`, `breederId`, `animalName`, `isOpen`, `onClose`
-  - Fields: date+time picker, duration (30/60/90 min), optional `visitor_notes`
-  - On submit: `insert into appointments { animal_id, breeder_id, visitor_id: auth.uid(), scheduled_date, duration_minutes, visitor_notes, status: 'pending' }`
-  - Toast on success, close modal.
+### 1. Database — ownership, privacy, soft-delete
 
-- `src/components/animals/SendInquiryModal.tsx`
-  - Props: `animalId`, `breederId`, `animalName`, `isOpen`, `onClose`
-  - Fields: `subject`, `message` (textarea)
-  - On submit: `insert into inquiries { animal_id, breeder_id, buyer_id: auth.uid(), subject, message, status: 'open' }`
-  - Toast on success.
+Single migration adding:
+- `community_posts.visibility text` ∈ `'public' | 'followers' | 'private'`, default `'public'`.
+- `community_posts.deleted_at timestamptz` (soft delete so feed/aggregates stay consistent).
+- `community_posts.edited_at timestamptz` + trigger to set it on content change.
+- New **DELETE policy**: author OR admin.
+- Rewrite SELECT policy so a viewer sees a post only when:
+  - `status='published'` AND `deleted_at IS NULL` AND (
+    - `visibility='public'`, OR
+    - `visibility='followers'` AND viewer follows author, OR
+    - viewer = author, OR
+    - viewer is admin
+    )
+- Add `community_comments` DELETE policy for author + post author + admin (FB-style: post owner can remove comments on their post).
+- `post_reports` table (id, post_id, reporter_id, reason, status, created_at) with RLS so users can report and admins can review.
+- Update `get_fyp_content` to filter `deleted_at IS NULL` and respect `visibility` (only `public`, plus `followers` when viewer follows author).
 
-**Edits to `AnimalDetails.tsx`:**
-- Remove the commented-out imports and replace with the two new modals.
-- Guard both CTAs with the existing `useAuthGuard.requireAuth` pattern (consistent with the rest of the app).
-- Block the buyer from sending an inquiry / scheduling on their own animal (`user.id === animal.breeder_id`).
-- Make the **Heart** in the header persistent: load `user_favorites` for this animal on mount, toggle via `insert`/`delete` (same logic that already lives in `Animals.tsx`). Extract that toggle into `src/hooks/useFavoriteAnimal.tsx` so both pages share it.
-- Replace the read-then-write `incrementViews` with a single atomic RPC `increment_animal_views(animal_id uuid)` (security-definer, `update animals set views_count = views_count + 1 where id = $1`).
+### 2. Storage — real image uploads
 
-**DB migration (small):**
-- Create `public.increment_animal_views(p_animal_id uuid)` function (security definer, `set search_path = public`). No new tables.
+- Reuse existing `community-posts` public bucket.
+- New helper `uploadPostImages(files, userId)` → uploads to `community-posts/{userId}/{postId-or-uuid}/{filename}`, returns public URLs.
+- Wire `CreatePostModal` submit to upload attachments first, then insert post with the resulting URL array (replaces blob URLs).
 
----
+### 3. UI — Facebook-style post controls
 
-## Part 2 — Real Breeders directory
+- **PostCard menu (three-dot)** on every post in the feed and on profile:
+  - If viewer = author: Edit post, Delete post, Change audience.
+  - If viewer ≠ author: Report, Unfollow author, Hide (uses existing `seen_posts`).
+- **EditPostModal** — reuses `CreatePostModal` form; pre-fills title, content, tags, images, visibility; on save updates row + bumps `edited_at`; shows "Edited" label in UI when set.
+- **DeleteConfirmDialog** → soft-delete (sets `deleted_at`), optimistic removal from feed.
+- **Audience selector** (Public / Followers / Only me) added to `CreatePostModal` and `EditPostModal`, default Public — mirrors FB's audience picker.
+- **"Your Posts" tab** on Profile page listing the user's posts with inline edit/delete and visibility badge.
 
-**Files affected:** `src/pages/Breeders.tsx`, `src/components/BreederCard.tsx`, `src/App.tsx` (route), plus a new `src/pages/BreederProfile.tsx` and `src/hooks/useBreeders.tsx`.
+### 4. Feed integration
 
-- `useBreeders` hook: queries `profiles` where `account_type in ('breeder','company')` and `verification_status = 'verified'`, joined with a count of `animals` (active listings) and an aggregate from `reviews` (rating + count) if that table exists; otherwise fall back to nulls.
-- Replace the hardcoded `breeders` array in `Breeders.tsx` with hook output. Map fields:
-  - name ← `full_name` or `business_name`
-  - location ← `city, state`
-  - specialty ← first item of `specialization[]` (already on profile)
-  - verified ← `verification_status === 'verified'`
-  - image ← `profile_image_url` with fallback
-  - activeListings ← count from join
-- Move Location/Specialty filter options to **derived from data** instead of a hardcoded TX list.
-- `BreederCard`: add a `to={`/breeders/${id}`}` link (already present) and a working favorite heart (new `user_favorite_breeders` table — see migration below).
-- Add route `/breeders/:id` → `BreederProfile.tsx`: shows the profile, their active `animals`, contact CTAs (reuse `SendInquiryModal` without an animal ID by making `animalId` optional).
-- Delete or hide the duplicate `src/components/FindBreedersPage.tsx`.
+- **For You**: already RPC-driven; only change is the privacy/deleted_at filter inside `get_fyp_content`.
+- **Following**: already implemented in `useFYPAlgorithm`; add `.is('deleted_at', null)` and ensure followers-visibility posts come through (they will, because viewer follows author).
+- **Tag/related-content boost**: extend FYP scoring to add a bonus when a candidate post's `tags` overlap with the viewer's top `user_interests` (table already exists and is populated by `update_user_interests_from_interaction`).
+- After create / edit / delete, call `refresh()` on the feed so the change is visible immediately.
 
-**DB migration:**
-```sql
--- favorite breeders (mirrors user_favorites for animals)
-create table public.user_favorite_breeders (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null,
-  breeder_id uuid not null,
-  created_at timestamptz default now(),
-  unique (user_id, breeder_id)
-);
-grant select, insert, delete on public.user_favorite_breeders to authenticated;
-grant all on public.user_favorite_breeders to service_role;
-alter table public.user_favorite_breeders enable row level security;
-create policy "users manage own favorite breeders"
-  on public.user_favorite_breeders for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
-```
-- Also make `inquiries.animal_id` nullable (currently NOT NULL) so a buyer can inquire from a breeder profile without selecting an animal. Migration: `alter table public.inquiries alter column animal_id drop not null;`
+### 5. Safety + UX polish
 
----
+- Toasts on every action (created, updated, deleted, reported).
+- "Edited" indicator when `edited_at IS NOT NULL`.
+- Empty state on "Your Posts" with a CTA to create one.
+- Author-only menu items are gated client-side AND enforced by RLS — never trust the client.
 
-## Part 3 — Animal photo pipeline
+## Files touched
 
-**Files affected:** `src/components/AddAnimalModal.tsx`, `src/pages/Animals.tsx`, `src/pages/AnimalDetails.tsx`, `src/components/EnhancedAnimalCard.tsx`, plus a new `src/components/animals/AnimalImageUploader.tsx`.
+- New migration (visibility, deleted_at, edited_at, policies, post_reports, FYP function update).
+- `src/lib/uploadPostImages.ts` (new).
+- `src/components/CreatePostModal.tsx` — real uploads + audience picker.
+- `src/components/EditPostModal.tsx` (new).
+- `src/components/PostActionsMenu.tsx` (new) — three-dot menu.
+- `src/components/feed/VideoFeedItem.tsx` — mount the menu.
+- `src/components/PostCard.tsx` — mount the menu + "Edited" label.
+- `src/components/ProfilePage.tsx` — "Your Posts" tab using a new `useMyPosts` hook.
+- `src/hooks/useMyPosts.tsx` (new), `src/hooks/usePostMutations.tsx` (new: edit, delete, report).
+- `src/hooks/useFYPAlgorithm.tsx` — add `deleted_at` filter on Following/Trending branches and call `refresh` after mutations.
 
-- **DB migration:**
-  ```sql
-  alter table public.animals add column if not exists images text[] default '{}';
-  insert into storage.buckets (id, name, public)
-    values ('animal-images', 'animal-images', true)
-    on conflict do nothing;
+## Out of scope (ask if you want them)
 
-  create policy "Animal images public read"
-    on storage.objects for select
-    using (bucket_id = 'animal-images');
+- Scheduled posts, post drafts, post analytics for authors, reaction types beyond like, share-to-DM.
 
-  create policy "Breeders upload to own animal folder"
-    on storage.objects for insert to authenticated
-    with check (bucket_id = 'animal-images'
-      and auth.uid()::text = (storage.foldername(name))[1]);
-
-  create policy "Breeders update own animal files"
-    on storage.objects for update to authenticated
-    using (bucket_id = 'animal-images'
-      and auth.uid()::text = (storage.foldername(name))[1]);
-
-  create policy "Breeders delete own animal files"
-    on storage.objects for delete to authenticated
-    using (bucket_id = 'animal-images'
-      and auth.uid()::text = (storage.foldername(name))[1]);
-  ```
-  Path convention: `animal-images/{breeder_user_id}/{animal_id}/{uuid}.{ext}`.
-
-- `AnimalImageUploader`: multi-file drop zone (max 6, ≤5 MB each, jpg/png/webp). On select: upload each, then `getPublicUrl`, then return the array.
-- `AddAnimalModal`: insert animal first (to get `id`), then upload images, then `update animals set images = $1`.
-- `Animals.tsx`: stop hardcoding `images: ['/placeholder.svg']` — use `animal.images` (fall back to placeholder only when empty).
-- `AnimalDetails.tsx`: add an image gallery (main image + thumbnails) using `animal.images`.
-- `EnhancedAnimalCard` & `AnimalDetailsModal`: same fallback rule.
-
----
-
-## Order of execution
-1. Run the consolidated migration (favorites table, inquiry nullable, animals.images column, storage bucket + policies, `increment_animal_views` RPC).
-2. Build shared hooks (`useFavoriteAnimal`, `useBreeders`) and the `AnimalImageUploader`.
-3. Build the two buyer modals and wire them into `AnimalDetails.tsx`; fix the favorite heart and view-count RPC.
-4. Rewrite `Breeders.tsx` against live data, add `BreederProfile` page and route, retire `FindBreedersPage`.
-5. Wire image uploads into `AddAnimalModal` and surface real images everywhere they're shown.
-
-## Out of scope (explicitly)
-- Bidding flows, escrow, chat, rewards system, EducationalCenter, PictureSearch, admin profile saves — flagged earlier but not requested for this plan.
-- No design overhaul; reuse existing shadcn primitives and tokens.
-
-## Approx. surface area
-~3 new components, 1 new page, 2 new hooks, 1 migration, ~5 edited files. No breaking changes to existing rows.
+Confirm and I'll switch to build mode and ship it.
