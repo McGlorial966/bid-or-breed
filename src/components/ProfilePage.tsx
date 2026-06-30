@@ -15,6 +15,7 @@ import ProfilePhotoUpload from './ProfilePhotoUpload';
 import RewardsSystem from './RewardsSystem';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { useUserActivities } from '@/hooks/useUserActivities';
+import MyPostsList from './posts/MyPostsList';
 import { 
   User, 
   MapPin, 
@@ -304,10 +305,14 @@ const ProfilePage = () => {
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="profile" className="flex items-center gap-2">
             <User className="h-4 w-4" />
             Profile
+          </TabsTrigger>
+          <TabsTrigger value="posts" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Posts
           </TabsTrigger>
           <TabsTrigger value="wallet" className="flex items-center gap-2">
             <Wallet className="h-4 w-4" />
@@ -322,6 +327,11 @@ const ProfilePage = () => {
             Settings
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="posts">
+          <MyPostsList userId={user?.id} />
+        </TabsContent>
+
 
         <TabsContent value="profile">
           <div className="space-y-6">

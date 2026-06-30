@@ -14,24 +14,22 @@ import {
   Clock,
   Send
 } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import PostActionsMenu from '@/components/posts/PostActionsMenu';
 
 interface Post {
   id: string;
+  author_id?: string;
   title?: string;
   content: string;
   author: string;
   author_avatar?: string;
   created_at: string;
+  edited_at?: string | null;
+  visibility?: 'public' | 'followers' | 'private';
+  tags?: string[];
   likes: number;
   comments: number;
   shares: number;
-  tags?: string[];
   location?: string;
   attachments?: Array<{
     type: 'image' | 'video';
@@ -104,19 +102,22 @@ const PostCard: React.FC<PostCardProps> = ({
             </div>
           </div>
           
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem>Save Post</DropdownMenuItem>
-              <DropdownMenuItem>Report</DropdownMenuItem>
-              <DropdownMenuItem>Hide</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {post.author_id && (
+            <PostActionsMenu
+              post={{
+                id: post.id,
+                author_id: post.author_id,
+                title: post.title,
+                content: post.content,
+                tags: post.tags,
+                visibility: post.visibility,
+              }}
+            />
+          )}
         </div>
+        {post.edited_at && (
+          <p className="text-xs text-muted-foreground mt-1">Edited</p>
+        )}
       </CardHeader>
 
       <CardContent className="pb-3">
