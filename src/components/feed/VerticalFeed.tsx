@@ -128,6 +128,7 @@ const VerticalFeed: React.FC<VerticalFeedProps> = ({
             onAuthorClick={onAuthorClick}
             onWatchProgress={onWatchProgress}
             onComplete={onComplete}
+            onChanged={onChanged}
           />
         </div>
       ))}

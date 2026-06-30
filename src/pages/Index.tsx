@@ -151,6 +151,7 @@ const Index = () => {
         onWatchProgress={handleWatchProgress}
         onComplete={handleComplete}
         onSkip={handleSkip}
+        onChanged={refresh}
       />
 
       {/* Create Content FAB */}
