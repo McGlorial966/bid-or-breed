@@ -119,6 +119,19 @@ const VideoFeedItem: React.FC<VideoFeedItemProps> = ({
             onSave={handleSave}
             onAuthorClick={() => onAuthorClick(item.author_id)}
           />
+
+          <div className="absolute top-4 right-4 z-20">
+            <PostActionsMenu
+              post={{ id: item.id, author_id: item.author_id, title: item.title, content: item.content, tags: item.tags }}
+              onChanged={onChanged}
+              trigger={
+                <button className="h-9 w-9 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white">
+                  <span className="sr-only">More</span>
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                </button>
+              }
+            />
+          </div>
         </div>
       </div>
     );
@@ -154,6 +167,19 @@ const VideoFeedItem: React.FC<VideoFeedItemProps> = ({
         onSave={handleSave}
         onAuthorClick={() => onAuthorClick(item.author_id)}
       />
+
+      <div className="absolute top-4 right-4 z-20">
+        <PostActionsMenu
+          post={{ id: item.id, author_id: item.author_id, title: item.title, content: item.content, tags: item.tags }}
+          onChanged={onChanged}
+          trigger={
+            <button className="h-9 w-9 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white">
+              <span className="sr-only">More</span>
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+          }
+        />
+      </div>
     </div>
   );
 };
