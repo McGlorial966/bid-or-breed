@@ -26,10 +26,11 @@ const BreederDashboard = () => {
   const { toast } = useToast();
 
   const [hasBusinessProfile, setHasBusinessProfile] = useState(false);
+  const [businessProfile, setBusinessProfile] = useState<any>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   // Real-time stats and listings
-  const { stats, myListings, isLoading: statsLoading } = useBreederDashboardStats();
+  const { stats, myListings, isLoading: statsLoading, refresh: refreshStats } = useBreederDashboardStats();
 
   // Modal states
   const [showAddAnimal, setShowAddAnimal] = useState(false);

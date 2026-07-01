@@ -171,6 +171,9 @@ export const useBreederDashboardStats = () => {
   });
   const [myListings, setMyListings] = useState<MyListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+
+  const refresh = () => setVersion((v) => v + 1);
 
   useEffect(() => {
     if (!user?.id) {
@@ -237,10 +240,9 @@ export const useBreederDashboardStats = () => {
           `)
           .eq('breeder_id', user.id)
           .order('created_at', { ascending: false })
-          .limit(5);
+          .limit(20);
 
         if (listingsData) {
-          // Fetch inquiries count for each listing
           const listingsWithInquiries = await Promise.all(
             listingsData.map(async (listing) => {
               const { count } = await supabase
@@ -269,7 +271,7 @@ export const useBreederDashboardStats = () => {
     };
 
     fetchStats();
-  }, [user?.id]);
+  }, [user?.id, version]);
 
-  return { stats, myListings, isLoading };
+  return { stats, myListings, isLoading, refresh };
 };

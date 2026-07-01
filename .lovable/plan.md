@@ -1,81 +1,75 @@
 ## Goal
 
-Give users Facebook-grade control over their posts (create → edit → delete → privacy → audience), and make sure those posts surface in the feed for followers and topic-matched viewers.
+Give buyers real actions on animal cards, give breeders full CRUD on listings and their business profile, and make the Find Breeders section reflect the business profile that breeders manage.
 
-## Current state (audited)
+---
 
-- `community_posts` has author updates allowed and INSERT scoped to `auth.uid() = author_id`, but **no DELETE policy** — users currently cannot delete their own posts.
-- No `privacy` / `visibility` column → cannot do public / followers-only / private.
-- `CreatePostModal` posts text + tags, but **image attachments are never uploaded to Storage** (only `URL.createObjectURL` blob refs are saved).
-- No edit UI, no post management screen, no "My Posts" view.
-- Feed: For You uses `get_fyp_content` (good), Following branch already exists in `useFYPAlgorithm`. Both ignore privacy because the column doesn't exist yet.
-- No comment delete policy, no report-post flow.
+## 1. Animals tab — card + details fixes
 
-## Plan
+**Problem:** `EnhancedAnimalCard.handleViewDetails` both navigates to `/animals/:id` AND opens a local `AnimalDetailsModal`. That modal is a stub — its "Contact Breeder" / "Send Inquiry" buttons have no handlers, and it only shows a truncated subset of the animal's data. So users hit the modal first and never get to the real details page (`src/pages/AnimalDetails.tsx`), which already has vaccination/health/registration/description, Schedule Visit, Send Inquiry, and Call Breeder wired up.
 
-### 1. Database — ownership, privacy, soft-delete
+**Fix:**
+- `src/components/EnhancedAnimalCard.tsx`: remove the local `AnimalDetailsModal` mount and the `showDetailsModal` state. "View Details" simply calls `onViewDetails(animal.id)` → navigation to `/animals/:id`.
+- `src/components/AnimalCard.tsx` (legacy card still used in a couple of places): replace the internal `AnimalDetails` dialog with `navigate(\`/animals/\${id}\`)` so every entry point lands on the full page.
+- Delete the now-unused stub components `src/components/AnimalDetailsModal.tsx` and `src/components/AnimalDetails.tsx` (legacy dialog) to remove the redundant, half-wired UI.
+- On `src/pages/AnimalDetails.tsx`: add a "Message Breeder" button that opens the existing chat (create/open a 1:1 chat room via `chat_rooms` + `chat_participants` and navigate to `/messages?room=...`). "Schedule Visit" / "Send Inquiry" / "Call" already work — leave them.
 
-Single migration adding:
-- `community_posts.visibility text` ∈ `'public' | 'followers' | 'private'`, default `'public'`.
-- `community_posts.deleted_at timestamptz` (soft delete so feed/aggregates stay consistent).
-- `community_posts.edited_at timestamptz` + trigger to set it on content change.
-- New **DELETE policy**: author OR admin.
-- Rewrite SELECT policy so a viewer sees a post only when:
-  - `status='published'` AND `deleted_at IS NULL` AND (
-    - `visibility='public'`, OR
-    - `visibility='followers'` AND viewer follows author, OR
-    - viewer = author, OR
-    - viewer is admin
-    )
-- Add `community_comments` DELETE policy for author + post author + admin (FB-style: post owner can remove comments on their post).
-- `post_reports` table (id, post_id, reporter_id, reason, status, created_at) with RLS so users can report and admins can review.
-- Update `get_fyp_content` to filter `deleted_at IS NULL` and respect `visibility` (only `public`, plus `followers` when viewer follows author).
+---
 
-### 2. Storage — real image uploads
+## 2. Breeder Dashboard — full listing CRUD
 
-- Reuse existing `community-posts` public bucket.
-- New helper `uploadPostImages(files, userId)` → uploads to `community-posts/{userId}/{postId-or-uuid}/{filename}`, returns public URLs.
-- Wire `CreatePostModal` submit to upload attachments first, then insert post with the resulting URL array (replaces blob URLs).
+**Problem:** `ManageListingModal` only surfaces stats, inquiries and appointments. There is no way to edit price/description/status, mark as sold, or delete a listing.
 
-### 3. UI — Facebook-style post controls
+**Fix (`src/components/ManageListingModal.tsx`):**
+- Add a third tab **"Edit Listing"** with a form (name, breed, species, price, age, gender, description, vaccination_status, health_status, registration_number, status dropdown: available / reserved / sold / paused, plus the image uploader from `src/components/animals/AnimalImageUploader.tsx`). Saves with an `UPDATE` on `animals` scoped to `breeder_id = auth.uid()`.
+- Add a **"Delete Listing"** destructive action with a confirm dialog. Soft-delete by setting `status='removed'` (keeps history/analytics intact) — or hard-delete if the row has no bids/inquiries/appointments. Refresh dashboard on success.
+- Add quick-status buttons in the header ("Mark Sold", "Mark Reserved", "Pause").
+- Ensure `useBreederDashboardStats` re-fetches after edit/delete (invalidate or expose a `refresh()`).
 
-- **PostCard menu (three-dot)** on every post in the feed and on profile:
-  - If viewer = author: Edit post, Delete post, Change audience.
-  - If viewer ≠ author: Report, Unfollow author, Hide (uses existing `seen_posts`).
-- **EditPostModal** — reuses `CreatePostModal` form; pre-fills title, content, tags, images, visibility; on save updates row + bumps `edited_at`; shows "Edited" label in UI when set.
-- **DeleteConfirmDialog** → soft-delete (sets `deleted_at`), optimistic removal from feed.
-- **Audience selector** (Public / Followers / Only me) added to `CreatePostModal` and `EditPostModal`, default Public — mirrors FB's audience picker.
-- **"Your Posts" tab** on Profile page listing the user's posts with inline edit/delete and visibility badge.
+Verify RLS on `animals` already allows `UPDATE`/`DELETE` where `breeder_id = auth.uid()`; add/adjust policies if missing.
 
-### 4. Feed integration
+---
 
-- **For You**: already RPC-driven; only change is the privacy/deleted_at filter inside `get_fyp_content`.
-- **Following**: already implemented in `useFYPAlgorithm`; add `.is('deleted_at', null)` and ensure followers-visibility posts come through (they will, because viewer follows author).
-- **Tag/related-content boost**: extend FYP scoring to add a bonus when a candidate post's `tags` overlap with the viewer's top `user_interests` (table already exists and is populated by `update_user_interests_from_interaction`).
-- After create / edit / delete, call `refresh()` on the feed so the change is visible immediately.
+## 3. Business profile — LinkedIn-style manage + propagate to Find Breeders
 
-### 5. Safety + UX polish
+**Problem A:** `CreateBusinessProfileModal` only inserts; there is no edit or delete UI for the business profile.
 
-- Toasts on every action (created, updated, deleted, reported).
-- "Edited" indicator when `edited_at IS NOT NULL`.
-- Empty state on "Your Posts" with a CTA to create one.
-- Author-only menu items are gated client-side AND enforced by RLS — never trust the client.
+**Problem B:** `src/hooks/useBreeders.tsx` reads `profiles` (full_name, city, bio…) instead of `business_profiles`. Anything a breeder edits in their business profile never shows on the Breeders page or `BreederProfile`.
 
-## Files touched
+**Fix:**
+- Refactor `CreateBusinessProfileModal` → `BusinessProfileModal` with a `mode: 'create' | 'edit'` prop, pre-fills existing data via `SELECT` on `business_profiles`, uses `upsert` on save. Add a "Delete Business Profile" action (with confirm). Add logo/cover image upload to the `profile-photos` bucket.
+- Update `BreederDashboard`:
+  - When `hasBusinessProfile` is true, show a **"My Business Profile"** card (logo, business_name, description, specializations, breeds, services) with **Edit** and **Delete** buttons that reuse the modal in edit mode.
+  - Move the "Create Profile" alert into that same section when no profile exists.
+- Rewrite `src/hooks/useBreeders.tsx` to source from `business_profiles` (joined with `profiles` for owner avatar/location fallback) — filter `business_type='breeder' AND is_active=true`. Compute `activeListings` from `animals` joined by `user_id`. Use `business_logo_url`, `business_name`, `business_description`, `specializations`, `available_breeds`, `services_offered`, `years_in_business`.
+- Update `src/pages/BreederProfile.tsx` and `src/components/BreederCard.tsx` to consume the same shape so edits propagate everywhere.
 
-- New migration (visibility, deleted_at, edited_at, policies, post_reports, FYP function update).
-- `src/lib/uploadPostImages.ts` (new).
-- `src/components/CreatePostModal.tsx` — real uploads + audience picker.
-- `src/components/EditPostModal.tsx` (new).
-- `src/components/PostActionsMenu.tsx` (new) — three-dot menu.
-- `src/components/feed/VideoFeedItem.tsx` — mount the menu.
-- `src/components/PostCard.tsx` — mount the menu + "Edited" label.
-- `src/components/ProfilePage.tsx` — "Your Posts" tab using a new `useMyPosts` hook.
-- `src/hooks/useMyPosts.tsx` (new), `src/hooks/usePostMutations.tsx` (new: edit, delete, report).
-- `src/hooks/useFYPAlgorithm.tsx` — add `deleted_at` filter on Following/Trending branches and call `refresh` after mutations.
+---
 
-## Out of scope (ask if you want them)
+## 4. Redundant / non-functional components to remove or wire up
 
-- Scheduled posts, post drafts, post analytics for authors, reaction types beyond like, share-to-DM.
+- **Delete** `src/components/AnimalDetails.tsx` (legacy modal, duplicated by `pages/AnimalDetails.tsx`).
+- **Delete** `src/components/AnimalDetailsModal.tsx` (stub CTAs).
+- **Breeder Dashboard "Breeding Records" tab**: currently just a placeholder. Either (a) hide the tab until real, or (b) point it at `pet_health_records` / `pet_ownership_history` for animals owned by this breeder. Recommend (a) for this pass and file (b) as a follow-up.
+- **"Analytics" tab in dashboard**: duplicates the "Analytics" quick-action button. Collapse into one (keep the modal, drop the tab).
+- **`ScheduleModal`, `InquiriesModal`, `DocumentUploadModal`** — verify they're wired to real data; if any are placeholder stubs, mark them for a follow-up rather than exposing dead buttons. (I'll audit during build and report.)
 
-Confirm and I'll switch to build mode and ship it.
+---
+
+## Technical notes
+
+- No schema changes strictly required if `animals` and `business_profiles` already allow owner `UPDATE`/`DELETE` under RLS. If linter shows missing policies, add:
+  - `animals`: UPDATE/DELETE `USING (breeder_id = auth.uid())`.
+  - `business_profiles`: UPDATE/DELETE `USING (user_id = auth.uid())`.
+- Chat DM helper: reuse existing `chat_rooms` (type='direct') pattern; if a helper doesn't exist, add a small `getOrCreateDirectRoom(otherUserId)` in `src/lib/`.
+- Keep all mutations under `useAuth().user` guard and toast success/error.
+
+---
+
+## Deliverable order
+
+1. Fix Animals card → single source of truth on `/animals/:id` + add Message button.
+2. Extend `ManageListingModal` with Edit/Delete/Status.
+3. Business profile edit/delete modal + dashboard "My Business Profile" card.
+4. Rewrite `useBreeders` + `BreederProfile` to read `business_profiles`.
+5. Prune redundant components/tabs.

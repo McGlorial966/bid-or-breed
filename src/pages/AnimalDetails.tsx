@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Heart, Share2, Calendar, MapPin, Eye, Phone, Mail } from 'lucide-react';
+import { ArrowLeft, Heart, Share2, Calendar, MapPin, Eye, Phone, Mail, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import RequestVisitModal from '@/components/animals/RequestVisitModal';
 import SendInquiryModal from '@/components/animals/SendInquiryModal';
 import { useFavoriteAnimal } from '@/hooks/useFavoriteAnimal';
+import { getOrCreateDirectRoom } from '@/lib/directChat';
 
 interface Animal {
   id: string;
@@ -271,6 +272,21 @@ const AnimalDetails = () => {
                       onClick={() => requireAuth(() => setIsScheduleOpen(true))}
                     >
                       <Calendar className="mr-2 h-4 w-4" /> Schedule Visit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => requireAuth(async () => {
+                        try {
+                          const roomId = await getOrCreateDirectRoom(user!.id, animal.breeder_id);
+                          navigate(`/messages/${roomId}`);
+                        } catch (e) {
+                          console.error(e);
+                          toast({ title: 'Unable to start chat', description: 'Please try again.', variant: 'destructive' });
+                        }
+                      })}
+                    >
+                      <MessageCircle className="mr-2 h-4 w-4" /> Message Breeder
                     </Button>
                     <Button
                       variant="outline"
