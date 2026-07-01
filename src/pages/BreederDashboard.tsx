@@ -404,6 +404,7 @@ const BreederDashboard = () => {
         onClose={() => setShowCreateBusiness(false)}
         businessType="breeder"
         onSuccess={handleBusinessProfileSuccess}
+        onDeleted={handleBusinessProfileDeleted}
       />
       <CommissionCalculatorModal
         isOpen={showCommissionCalculator}
@@ -417,6 +418,7 @@ const BreederDashboard = () => {
             setSelectedAnimalId(null);
           }}
           animalId={selectedAnimalId}
+          onChanged={refreshStats}
         />
       )}
     </ResponsiveLayout>
