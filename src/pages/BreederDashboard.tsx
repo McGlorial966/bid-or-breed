@@ -309,15 +309,15 @@ const BreederDashboard = () => {
             </div>
           </div>
 
-          {/* Tabs Section */}
-          <Tabs defaultValue="listings" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="listings">My Listings</TabsTrigger>
-              <TabsTrigger value="records">Breeding Records</TabsTrigger>
-              <TabsTrigger value="analytics">Analytics</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="listings" className="space-y-4 mt-6">
+          {/* My Listings */}
+          <div className="w-full">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">My Listings</h2>
+              <Button size="sm" variant="outline" onClick={() => setShowAddAnimal(true)}>
+                <Plus className="h-4 w-4 mr-1" /> Add
+              </Button>
+            </div>
+            <div className="space-y-4">
               {statsLoading ? (
                 <div className="space-y-4">
                   {[1, 2].map((i) => (
@@ -371,11 +371,11 @@ const BreederDashboard = () => {
                         </div>
                         <div className="flex flex-row md:flex-col items-center md:items-end gap-2 mt-2 md:mt-0">
                           {getStatusBadge(listing.status)}
-                          <Button 
-                            size="sm" 
+                          <Button
+                            size="sm"
                             onClick={() => handleManageListing(listing.id)}
                           >
-                            <Eye className="h-4 w-4 mr-1" />
+                            <Edit className="h-4 w-4 mr-1" />
                             Manage
                           </Button>
                         </div>
@@ -384,29 +384,8 @@ const BreederDashboard = () => {
                   </Card>
                 ))
               )}
-            </TabsContent>
-            
-            <TabsContent value="records" className="mt-6">
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Your breeding records and lineage information will appear here.</p>
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="analytics" className="mt-6">
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Detailed analytics and performance metrics will appear here.</p>
-                  <Button className="mt-4" variant="outline" onClick={() => setShowAnalytics(true)}>
-                    View Analytics
-                  </Button>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+            </div>
+          </div>
         </div>
       </section>
 
