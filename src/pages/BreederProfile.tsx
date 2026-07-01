@@ -17,6 +17,7 @@ const BreederProfile = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [breeder, setBreeder] = useState<any>(null);
+  const [business, setBusiness] = useState<any>(null);
   const [animals, setAnimals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [favorited, setFavorited] = useState(false);
@@ -26,11 +27,24 @@ const BreederProfile = () => {
     if (!id) return;
     (async () => {
       setLoading(true);
-      const [{ data: b }, { data: a }] = await Promise.all([
+      const [{ data: b }, { data: bp }, { data: a }] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
-        supabase.from('animals').select('*').eq('breeder_id', id).eq('status', 'available').order('created_at', { ascending: false }),
+        supabase
+          .from('business_profiles')
+          .select('*')
+          .eq('user_id', id)
+          .eq('business_type', 'breeder')
+          .eq('is_active', true)
+          .maybeSingle(),
+        supabase
+          .from('animals')
+          .select('*')
+          .eq('breeder_id', id)
+          .eq('status', 'available')
+          .order('created_at', { ascending: false }),
       ]);
       setBreeder(b);
+      setBusiness(bp);
       setAnimals(a || []);
       setLoading(false);
     })();
@@ -94,8 +108,18 @@ const BreederProfile = () => {
     );
   }
 
-  const name = breeder.business_name || breeder.full_name || 'Unnamed Breeder';
-  const location = [breeder.city, breeder.state].filter(Boolean).join(', ');
+  const name = business?.business_name || breeder.business_name || breeder.full_name || 'Unnamed Breeder';
+  const location =
+    [breeder.city, breeder.state].filter(Boolean).join(', ') ||
+    business?.business_address ||
+    '';
+  const description = business?.business_description || breeder.bio || '';
+  const avatarUrl = business?.business_logo_url || breeder.profile_image_url;
+  const phone = business?.business_phone || breeder.phone;
+  const website = business?.website_url;
+  const specializations: string[] = business?.specializations || [];
+  const breeds: string[] = business?.available_breeds || [];
+  const services: string[] = business?.services_offered || [];
   const isSelf = user?.id === breeder.id;
 
   return (
