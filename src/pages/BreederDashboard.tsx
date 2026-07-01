@@ -53,11 +53,13 @@ const BreederDashboard = () => {
     try {
       const { data, error } = await supabase
         .from('business_profiles')
-        .select('id')
+        .select('*')
         .eq('user_id', user.id)
         .eq('business_type', 'breeder')
-        .single();
+        .maybeSingle();
 
+      if (error) throw error;
+      setBusinessProfile(data || null);
       setHasBusinessProfile(!!data);
     } catch (error) {
       console.error('Error checking business profile:', error);
@@ -76,14 +78,21 @@ const BreederDashboard = () => {
       title: "Success",
       description: "Animal added successfully!"
     });
+    refreshStats();
   };
 
   const handleBusinessProfileSuccess = () => {
-    setHasBusinessProfile(true);
+    checkBusinessProfile();
     toast({
       title: "Success",
       description: "Your breeder profile will now appear in the Find Breeders section!",
     });
+  };
+
+  const handleBusinessProfileDeleted = () => {
+    setHasBusinessProfile(false);
+    setBusinessProfile(null);
+    toast({ title: 'Business profile removed' });
   };
 
   const getStatusBadge = (status: string) => {
