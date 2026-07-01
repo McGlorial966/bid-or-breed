@@ -11,9 +11,9 @@ import CommissionCalculatorModal from '@/components/CommissionCalculatorModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building, Calculator } from 'lucide-react';
+import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building, Calculator, Edit } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,10 +26,11 @@ const BreederDashboard = () => {
   const { toast } = useToast();
 
   const [hasBusinessProfile, setHasBusinessProfile] = useState(false);
+  const [businessProfile, setBusinessProfile] = useState<any>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   // Real-time stats and listings
-  const { stats, myListings, isLoading: statsLoading } = useBreederDashboardStats();
+  const { stats, myListings, isLoading: statsLoading, refresh: refreshStats } = useBreederDashboardStats();
 
   // Modal states
   const [showAddAnimal, setShowAddAnimal] = useState(false);
@@ -52,11 +53,13 @@ const BreederDashboard = () => {
     try {
       const { data, error } = await supabase
         .from('business_profiles')
-        .select('id')
+        .select('*')
         .eq('user_id', user.id)
         .eq('business_type', 'breeder')
-        .single();
+        .maybeSingle();
 
+      if (error) throw error;
+      setBusinessProfile(data || null);
       setHasBusinessProfile(!!data);
     } catch (error) {
       console.error('Error checking business profile:', error);
@@ -75,14 +78,21 @@ const BreederDashboard = () => {
       title: "Success",
       description: "Animal added successfully!"
     });
+    refreshStats();
   };
 
   const handleBusinessProfileSuccess = () => {
-    setHasBusinessProfile(true);
+    checkBusinessProfile();
     toast({
       title: "Success",
       description: "Your breeder profile will now appear in the Find Breeders section!",
     });
+  };
+
+  const handleBusinessProfileDeleted = () => {
+    setHasBusinessProfile(false);
+    setBusinessProfile(null);
+    toast({ title: 'Business profile removed' });
   };
 
   const getStatusBadge = (status: string) => {
@@ -122,29 +132,64 @@ const BreederDashboard = () => {
         </div>
       </section>
 
-      {/* Business Profile Alert */}
-      {!isLoadingProfile && !hasBusinessProfile && (
-        <section className="py-4 bg-yellow-50 dark:bg-yellow-950 border-b">
+      {/* Business Profile Section */}
+      {!isLoadingProfile && (
+        <section className="py-4 border-b">
           <div className="container mx-auto px-4">
-            <Card className="bg-yellow-100 dark:bg-yellow-900/50 border-yellow-300 dark:border-yellow-700">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold text-yellow-800 dark:text-yellow-200">Create Your Breeder Profile</h3>
-                    <p className="text-sm text-yellow-700 dark:text-yellow-300">
-                      Set up your business profile to appear in the Find Breeders section and attract more customers.
-                    </p>
+            {hasBusinessProfile && businessProfile ? (
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex flex-col md:flex-row md:items-center gap-4">
+                    <div className="flex items-center gap-3 flex-1">
+                      <img
+                        src={businessProfile.business_logo_url || '/placeholder.svg'}
+                        alt={businessProfile.business_name}
+                        className="h-14 w-14 rounded-full object-cover border"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold truncate">{businessProfile.business_name}</h3>
+                          {businessProfile.is_active && (
+                            <Badge className="bg-green-100 text-green-800">Live</Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground line-clamp-1">
+                          {businessProfile.business_description || 'No description yet.'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => navigate(`/breeders/${user?.id}`)}>
+                        <Eye className="h-4 w-4 mr-1" /> Public view
+                      </Button>
+                      <Button size="sm" onClick={() => setShowCreateBusiness(true)}>
+                        <Building className="h-4 w-4 mr-1" /> Manage
+                      </Button>
+                    </div>
                   </div>
-                  <Button 
-                    onClick={() => setShowCreateBusiness(true)}
-                    className="bg-yellow-600 hover:bg-yellow-700 text-white"
-                  >
-                    <Building className="h-4 w-4 mr-2" />
-                    Create Profile
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="bg-yellow-100 dark:bg-yellow-900/50 border-yellow-300 dark:border-yellow-700">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                      <h3 className="font-semibold text-yellow-800 dark:text-yellow-200">Create Your Breeder Profile</h3>
+                      <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                        Set up your business profile to appear in the Find Breeders section and attract more customers.
+                      </p>
+                    </div>
+                    <Button
+                      onClick={() => setShowCreateBusiness(true)}
+                      className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                    >
+                      <Building className="h-4 w-4 mr-2" />
+                      Create Profile
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </section>
       )}
@@ -264,15 +309,15 @@ const BreederDashboard = () => {
             </div>
           </div>
 
-          {/* Tabs Section */}
-          <Tabs defaultValue="listings" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="listings">My Listings</TabsTrigger>
-              <TabsTrigger value="records">Breeding Records</TabsTrigger>
-              <TabsTrigger value="analytics">Analytics</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="listings" className="space-y-4 mt-6">
+          {/* My Listings */}
+          <div className="w-full">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">My Listings</h2>
+              <Button size="sm" variant="outline" onClick={() => setShowAddAnimal(true)}>
+                <Plus className="h-4 w-4 mr-1" /> Add
+              </Button>
+            </div>
+            <div className="space-y-4">
               {statsLoading ? (
                 <div className="space-y-4">
                   {[1, 2].map((i) => (
@@ -326,11 +371,11 @@ const BreederDashboard = () => {
                         </div>
                         <div className="flex flex-row md:flex-col items-center md:items-end gap-2 mt-2 md:mt-0">
                           {getStatusBadge(listing.status)}
-                          <Button 
-                            size="sm" 
+                          <Button
+                            size="sm"
                             onClick={() => handleManageListing(listing.id)}
                           >
-                            <Eye className="h-4 w-4 mr-1" />
+                            <Edit className="h-4 w-4 mr-1" />
                             Manage
                           </Button>
                         </div>
@@ -339,29 +384,8 @@ const BreederDashboard = () => {
                   </Card>
                 ))
               )}
-            </TabsContent>
-            
-            <TabsContent value="records" className="mt-6">
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Your breeding records and lineage information will appear here.</p>
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="analytics" className="mt-6">
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Detailed analytics and performance metrics will appear here.</p>
-                  <Button className="mt-4" variant="outline" onClick={() => setShowAnalytics(true)}>
-                    View Analytics
-                  </Button>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -380,6 +404,7 @@ const BreederDashboard = () => {
         onClose={() => setShowCreateBusiness(false)}
         businessType="breeder"
         onSuccess={handleBusinessProfileSuccess}
+        onDeleted={handleBusinessProfileDeleted}
       />
       <CommissionCalculatorModal
         isOpen={showCommissionCalculator}
@@ -393,6 +418,7 @@ const BreederDashboard = () => {
             setSelectedAnimalId(null);
           }}
           animalId={selectedAnimalId}
+          onChanged={refreshStats}
         />
       )}
     </ResponsiveLayout>
