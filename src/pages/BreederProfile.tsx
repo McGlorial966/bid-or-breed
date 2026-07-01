@@ -142,28 +142,62 @@ const BreederProfile = () => {
             <CardHeader>
               <div className="flex items-start gap-4">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={breeder.profile_image_url} />
+                  <AvatarImage src={avatarUrl} />
                   <AvatarFallback>{name.split(' ').map((n: string) => n[0]).join('').slice(0, 2)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <CardTitle className="text-2xl">{name}</CardTitle>
                     {breeder.verification_status === 'verified' && (
                       <Badge className="bg-green-100 text-green-800 flex items-center gap-1">
                         <Shield className="h-3 w-3" /> Verified
                       </Badge>
                     )}
+                    {business?.years_in_business ? (
+                      <Badge variant="secondary">{business.years_in_business}+ yrs</Badge>
+                    ) : null}
                   </div>
                   {location && (
                     <div className="flex items-center text-sm text-muted-foreground mt-1">
                       <MapPin className="mr-1 h-3 w-3" /> {location}
                     </div>
                   )}
+                  {website && (
+                    <a href={website} target="_blank" rel="noreferrer" className="text-xs text-primary underline mt-1 inline-block">
+                      {website}
+                    </a>
+                  )}
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {breeder.bio && <p className="text-muted-foreground">{breeder.bio}</p>}
+              {description && <p className="text-muted-foreground whitespace-pre-line">{description}</p>}
+
+              {specializations.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground mb-1">Specializations</p>
+                  <div className="flex flex-wrap gap-1">
+                    {specializations.map((s) => <Badge key={s} variant="outline">{s}</Badge>)}
+                  </div>
+                </div>
+              )}
+              {breeds.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground mb-1">Breeds</p>
+                  <div className="flex flex-wrap gap-1">
+                    {breeds.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}
+                  </div>
+                </div>
+              )}
+              {services.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground mb-1">Services</p>
+                  <div className="flex flex-wrap gap-1">
+                    {services.map((s) => <Badge key={s} variant="outline">{s}</Badge>)}
+                  </div>
+                </div>
+              )}
+
               {!isSelf && (
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => {
@@ -172,9 +206,9 @@ const BreederProfile = () => {
                   }}>
                     <Mail className="mr-2 h-4 w-4" /> Send Inquiry
                   </Button>
-                  {breeder.phone && (
+                  {phone && (
                     <Button variant="outline" asChild>
-                      <a href={`tel:${breeder.phone}`}><Phone className="mr-2 h-4 w-4" /> Call</a>
+                      <a href={`tel:${phone}`}><Phone className="mr-2 h-4 w-4" /> Call</a>
                     </Button>
                   )}
                 </div>
