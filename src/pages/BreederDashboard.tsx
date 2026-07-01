@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building, Calculator } from 'lucide-react';
+import { Plus, Eye, BarChart3, DollarSign, Users, Calendar, ArrowLeft, FileText, Building, Calculator, Edit } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
