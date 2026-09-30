@@ -20,7 +20,7 @@ const AdminLogin = () => {
 
   // Redirect if already authenticated as admin
   useEffect(() => {
-    if (isAuthenticated && profile?.account_type === 'admin') {
+    if (isAuthenticated && profile?.is_admin === true) {
       navigate('/dashboard/admin');
     }
   }, [isAuthenticated, profile, navigate]);

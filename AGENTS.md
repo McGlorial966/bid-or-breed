@@ -1,0 +1,1 @@
+- Admin access is RBAC via `user_roles` + `has_role`/`is_legitimate_admin`; admin/moderator roles are DB-restricted to a 2-email master allowlist (trigger on user_roles). Why: least privilege, prevents self-escalation via profiles.account_type.

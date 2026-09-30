@@ -28,7 +28,7 @@ export const useSessionTimeout = () => {
     lastActivityRef.current = Date.now();
 
     // Use shorter timeout for admin accounts
-    const isAdmin = profile?.account_type === 'admin';
+    const isAdmin = profile?.is_admin === true;
     const warningTime = isAdmin ? ADMIN_WARNING_TIME : WARNING_TIME;
     const sessionTimeout = isAdmin ? ADMIN_SESSION_TIMEOUT : SESSION_TIMEOUT;
     const warningDuration = sessionTimeout - warningTime;
