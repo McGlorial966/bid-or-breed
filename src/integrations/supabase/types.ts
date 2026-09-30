@@ -2647,6 +2647,7 @@ export type Database = {
         Returns: boolean
       }
       is_legitimate_admin: { Args: { user_id: string }; Returns: boolean }
+      is_master_admin_email: { Args: { _user_id: string }; Returns: boolean }
       is_post_liked: {
         Args: { post_id_param: string; user_id_param: string }
         Returns: boolean
