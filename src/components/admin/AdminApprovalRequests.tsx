@@ -32,7 +32,7 @@ const AdminApprovalRequests = () => {
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (profile?.account_type === 'admin') {
+    if (profile?.is_admin === true) {
       fetchApprovalRequests();
     }
   }, [profile]);

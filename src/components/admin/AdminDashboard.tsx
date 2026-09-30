@@ -47,7 +47,7 @@ const AdminDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (profile?.account_type === 'admin') {
+    if (profile?.is_admin === true) {
       fetchAdminData();
     }
   }, [profile]);

@@ -154,7 +154,7 @@ const Navbar = () => {
                       Dashboard
                     </Link>
                   </DropdownMenuItem>
-                  {profile?.account_type === 'admin' && (
+                  {profile?.is_admin === true && (
                     <DropdownMenuItem asChild>
                       <Link to="/become-admin" className="flex items-center">
                         <Shield className="mr-2 h-4 w-4" />
