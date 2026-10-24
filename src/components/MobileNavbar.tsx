@@ -73,7 +73,7 @@ const MobileNavbar = () => {
 
   // Main navigation items (without dashboard)
   const navItems = [
-    { path: '/', icon: Home, label: 'Home' },
+    { path: '/feed', icon: Home, label: 'Home' },
     { path: '/auctions', icon: Gavel, label: 'Auctions' },
     { path: '/animals', icon: Heart, label: 'Animals' },
     { path: '/community', icon: Users, label: 'Community' },

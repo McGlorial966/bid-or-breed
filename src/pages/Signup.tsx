@@ -242,7 +242,7 @@ const Signup = () => {
           }
         }
         
-        navigate('/');
+        navigate('/feed');
       }
     } catch (error: any) {
       console.error('Signup error:', error);

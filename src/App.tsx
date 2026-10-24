@@ -11,6 +11,7 @@ import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import SplashScreen from "@/components/SplashScreen";
 import { useSplashScreen } from "@/hooks/useSplashScreen";
 import Index from "./pages/Index";
+import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -57,7 +58,8 @@ const AppWithTutorial = () => {
     <>
       <SplashScreen isVisible={showSplash} />
       <Routes>
-        <Route path="/" element={<Index />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/feed" element={<Index />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
