@@ -41,11 +41,17 @@ const UserConnections: React.FC<UserConnectionsProps> = ({ userId }) => {
 
   useEffect(() => {
     fetchConnections();
-  }, [userId]);
+  }, [userId, user?.id]);
 
   const fetchConnections = async () => {
     try {
       setIsLoading(true);
+
+      if (!isOwnProfile) {
+        setFollowers([]);
+        setFollowing([]);
+        return;
+      }
       
       // Fetch follower IDs
       const { data: followersData, error: followersError } = await supabase
@@ -151,7 +157,7 @@ const UserConnections: React.FC<UserConnectionsProps> = ({ userId }) => {
                   ? 'Try a different search term' 
                   : isOwnProfile 
                     ? 'Start connecting with other users!' 
-                    : `This user has no ${title.toLowerCase()} yet.`
+                    : `Connection lists are visible only to this account owner.`
                 }
               </p>
             </CardContent>

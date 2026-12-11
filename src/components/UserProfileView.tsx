@@ -89,12 +89,19 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ userId, onClose, onMe
         profile = data;
       }
 
-      // Get follower/following counts
-      const [followersResult, followingResult, postsResult] = await Promise.all([
-        supabase.from('user_follows').select('id', { count: 'exact' }).eq('following_id', userId),
-        supabase.from('user_follows').select('id', { count: 'exact' }).eq('follower_id', userId),
-        supabase.from('user_posts').select('id', { count: 'exact' }).eq('user_id', userId)
-      ]);
+      let followersCount = 0;
+      let followingCount = 0;
+      let postsCount = 0;
+      if (user?.id === userId) {
+        const [followersResult, followingResult, postsResult] = await Promise.all([
+          supabase.from('user_follows').select('id', { count: 'exact', head: true }).eq('following_id', userId),
+          supabase.from('user_follows').select('id', { count: 'exact', head: true }).eq('follower_id', userId),
+          supabase.from('user_posts').select('id', { count: 'exact', head: true }).eq('user_id', userId)
+        ]);
+        followersCount = followersResult.count || 0;
+        followingCount = followingResult.count || 0;
+        postsCount = postsResult.count || 0;
+      }
 
       // Check if current user is following this user
       let followStatus = false;
@@ -110,9 +117,9 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ userId, onClose, onMe
 
       setUserProfile({
         ...profile,
-        followers_count: followersResult.count || 0,
-        following_count: followingResult.count || 0,
-        posts_count: postsResult.count || 0,
+        followers_count: followersCount,
+        following_count: followingCount,
+        posts_count: postsCount,
         is_following: followStatus
       });
 
@@ -287,20 +294,22 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ userId, onClose, onMe
               </div>
 
               {/* Profile Stats */}
-              <div className="flex space-x-6 text-sm text-gray-600">
-                <div className="flex items-center space-x-1">
-                  <span className="font-semibold">{userProfile.followers_count}</span>
-                  <span>Followers</span>
+              {user?.id === userId && (
+                <div className="flex space-x-6 text-sm text-gray-600">
+                  <div className="flex items-center space-x-1">
+                    <span className="font-semibold">{userProfile.followers_count}</span>
+                    <span>Followers</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <span className="font-semibold">{userProfile.following_count}</span>
+                    <span>Following</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <span className="font-semibold">{userProfile.posts_count}</span>
+                    <span>Posts</span>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-1">
-                  <span className="font-semibold">{userProfile.following_count}</span>
-                  <span>Following</span>
-                </div>
-                <div className="flex items-center space-x-1">
-                  <span className="font-semibold">{userProfile.posts_count}</span>
-                  <span>Posts</span>
-                </div>
-              </div>
+              )}
 
               {/* Profile Info */}
               <div className="space-y-1">
@@ -356,7 +365,15 @@ const UserProfileView: React.FC<UserProfileViewProps> = ({ userId, onClose, onMe
         </TabsList>
 
         <TabsContent value="posts">
-          <UserPosts userId={userId} />
+          {user?.id === userId || isFollowing ? (
+            <UserPosts userId={userId} />
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center text-muted-foreground">
+                Posts are limited to this user and their followers.
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="connections">

@@ -52,7 +52,7 @@ interface BusinessProfile {
     profile_image_url: string | null;
     email: string;
   };
-  followers_count: number;
+  followers_count: number | null;
   average_rating: number;
   reviews_count: number;
 }
@@ -112,11 +112,15 @@ const BusinessProfileView: React.FC<BusinessProfileViewProps> = ({ businessId, o
         businessData = data;
       }
 
-      // Get follower count (assuming business profiles can be followed like users)
-      const { count: followersCount } = await supabase
-        .from('user_follows')
-        .select('id', { count: 'exact' })
-        .eq('following_id', businessData.user_id);
+      // Only the account owner can read the full follower total.
+      let followersCount: number | null = null;
+      if (user?.id === businessData.user_id) {
+        const { count } = await supabase
+          .from('user_follows')
+          .select('id', { count: 'exact', head: true })
+          .eq('following_id', businessData.user_id);
+        followersCount = count || 0;
+      }
 
       // Get public profile info for the business owner
       const { data: userProfile, error: userError } = await supabase
@@ -168,7 +172,10 @@ const BusinessProfileView: React.FC<BusinessProfileViewProps> = ({ businessId, o
 
         if (error) throw error;
         setIsFollowing(false);
-        setBusinessProfile(prev => prev ? { ...prev, followers_count: prev.followers_count - 1 } : null);
+        setBusinessProfile(prev => prev ? {
+          ...prev,
+          followers_count: prev.followers_count === null ? null : prev.followers_count - 1,
+        } : null);
       } else {
         const { error } = await supabase
           .from('user_follows')
@@ -179,7 +186,10 @@ const BusinessProfileView: React.FC<BusinessProfileViewProps> = ({ businessId, o
 
         if (error) throw error;
         setIsFollowing(true);
-        setBusinessProfile(prev => prev ? { ...prev, followers_count: prev.followers_count + 1 } : null);
+        setBusinessProfile(prev => prev ? {
+          ...prev,
+          followers_count: prev.followers_count === null ? null : prev.followers_count + 1,
+        } : null);
       }
     } catch (error) {
       console.error('Error updating follow status:', error);
@@ -261,10 +271,12 @@ const BusinessProfileView: React.FC<BusinessProfileViewProps> = ({ businessId, o
                       {renderRating(businessProfile.average_rating)}
                       <span>({businessProfile.reviews_count} reviews)</span>
                     </div>
-                    <div className="flex items-center space-x-1">
-                      <Users className="h-4 w-4" />
-                      <span>{businessProfile.followers_count} followers</span>
-                    </div>
+                    {businessProfile.followers_count !== null && (
+                      <div className="flex items-center space-x-1">
+                        <Users className="h-4 w-4" />
+                        <span>{businessProfile.followers_count} followers</span>
+                      </div>
+                    )}
                   </div>
                 </div>
                 

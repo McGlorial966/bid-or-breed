@@ -91,10 +91,9 @@ export const useAuctions = (options: UseAuctionsOptions = {}) => {
       // Get bid counts and watch status for each auction
       const auctionsWithDetails = await Promise.all(
         (data || []).map(async (auction) => {
-          const { count } = await supabase
-            .from('bids')
-            .select('*', { count: 'exact', head: true })
-            .eq('auction_id', auction.id);
+          const { data: bidHistory } = await supabase.rpc('get_auction_bid_history', {
+            auction_id_param: auction.id,
+          });
 
           const { data: watchData } = await supabase
             .from('auction_watchers')
@@ -107,7 +106,7 @@ export const useAuctions = (options: UseAuctionsOptions = {}) => {
             ...auction,
             animal: Array.isArray(auction.animal) ? auction.animal[0] : auction.animal,
             seller: Array.isArray(auction.seller) ? auction.seller[0] : auction.seller,
-            bid_count: count || 0,
+            bid_count: Array.isArray(bidHistory) ? bidHistory.length : 0,
             is_watching: !!watchData,
           };
         })
