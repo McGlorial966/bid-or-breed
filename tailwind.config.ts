@@ -20,6 +20,12 @@ export default {
 		},
 		extend: {
 			colors: {
+				brand: {
+					green: {
+						DEFAULT: 'hsl(var(--brand-green))',
+						foreground: 'hsl(var(--brand-green-foreground))'
+					}
+				},
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

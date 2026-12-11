@@ -7,7 +7,7 @@ import EnhancedAnimalCard from '../components/EnhancedAnimalCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Grid, List, SlidersHorizontal } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Sheet,
   SheetContent,
@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 
 const Animals = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [activeTab, setActiveTab] = useState('all');
@@ -31,7 +32,7 @@ const Animals = () => {
   const [isLoading, setIsLoading] = useState(true);
   
   // Filter states
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
   const [selectedSpecies, setSelectedSpecies] = useState('all');
   const [selectedBreed, setSelectedBreed] = useState('all');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });

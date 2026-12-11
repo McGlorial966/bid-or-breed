@@ -45,6 +45,8 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
 
     --bidbreed-purple: 147 51% 43%;
+    --brand-green: 147 51% 43%;
+    --brand-green-foreground: 0 0% 100%;
   }
 
   .dark {
@@ -75,6 +77,8 @@
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+    --brand-green: 147 51% 43%;
+    --brand-green-foreground: 0 0% 100%;
   }
 }
 
